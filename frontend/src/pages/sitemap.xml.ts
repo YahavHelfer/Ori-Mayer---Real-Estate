@@ -51,7 +51,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     if (!request.ok) throw new Error('Catalog unavailable');
     const ids: unknown = await request.json();
     if (!Array.isArray(ids)) throw new Error('Invalid catalog identifiers');
-    propertyIds = ids.filter((id): id is string => typeof id === 'string' && /^\d+$/.test(id));
+    propertyIds = ids.filter((id): id is string => typeof id === 'string' && /^(?:(?:sale|rent)-)?\d+$/.test(id));
   } catch {
     res.statusCode = 503;
     res.setHeader("Retry-After", "60");

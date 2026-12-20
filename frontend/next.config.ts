@@ -2,6 +2,10 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async headers() {
+    if (process.env.CATALOG_FIXTURE !== "1") return [];
+    return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
+  },
   images: {
     // 👇 --- זו ההגדרה שנוספה כדי למנוע קריסות --- 👇
     formats: ['image/avif', 'image/webp'],

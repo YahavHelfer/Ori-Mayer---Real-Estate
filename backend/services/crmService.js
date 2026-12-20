@@ -1,6 +1,7 @@
 // backend/services/crmService.js
 const axios = require('axios');
 const xml2js = require('xml2js');
+const { photoGroup, resolveListings, serialOf } = require('./listingIdentity');
 
 const CRM_XML_URL = process.env.CRM_XML_URL;
 
@@ -39,12 +40,11 @@ const parseYesNoToBoolean = (textValue) => {
 };
 
 // הפונקציה מקבלת את אובייקט הנכס מה-XML, את כל מערך התמונות, ואת פרטי המשרד והסוכן
-const mapNewXmlPropertyToModel = (xmlProperty, picturesById, officeProfileData, agentProfileData) => {
+const mapNewXmlPropertyToModel = (xmlProperty, identity, picturesById, officeProfileData, agentProfileData) => {
     if (!xmlProperty) return null;
  
-    const serial = String(xmlProperty.serial ?? '').trim();
-    const propertyId = /^\d+$/.test(serial) ? serial : null;
-    const images = picturesById.get(propertyId) || [];
+    const group = photoGroup(xmlProperty.mainaction, serialOf(xmlProperty.serial));
+    const images = picturesById.get(group) || [];
 
     const isSoldOrRented = parseStringToBoolean(xmlProperty.gishaYN);
  
@@ -65,7 +65,7 @@ const mapNewXmlPropertyToModel = (xmlProperty, picturesById, officeProfileData, 
     if (fullAddress === ',' || fullAddress === '') fullAddress = city;
  
     return {
-      id: propertyId,
+      ...identity,
       transactionType: displayTransactionType,
       propertyType: xmlProperty.objecttype || null,
       city: city,
@@ -133,13 +133,14 @@ const mapNewXmlPropertyToModel = (xmlProperty, picturesById, officeProfileData, 
     }
     const pictures = new Map();
     for (const picture of ensureArray(dataset.pictures)) {
-        const id = String(picture?.picserial ?? '').trim();
-        if (!/^\d+$/.test(id) || typeof picture?.picurl !== 'string') continue;
-        if (!pictures.has(id)) pictures.set(id, []);
-        pictures.get(id).push(picture.picurl);
+        const group = photoGroup(picture?.mainaction, serialOf(picture?.picserial));
+        if (!group || typeof picture?.picurl !== 'string') continue;
+        if (!pictures.has(group)) pictures.set(group, []);
+        pictures.get(group).push(picture.picurl);
     }
-    return listings.map(property =>
-        mapNewXmlPropertyToModel(property, pictures, dataset.officeProfile, dataset.officeAgentsProfile));
+    const identities = resolveListings(listings);
+    return listings.map((property, index) =>
+        mapNewXmlPropertyToModel(property, identities[index], pictures, dataset.officeProfile, dataset.officeAgentsProfile));
 }
 
 module.exports = { fetchAndProcessProperties };

@@ -7,7 +7,7 @@ test('never links an ambiguous serial to a listing or its pictures', () => {
     { id: '55', images: ['sale'] }, { id: '55', images: ['rent'] }, { id: '42', images: ['unique'] },
   ]);
   assert.deepEqual([...snapshot.byId.keys()], ['42']);
-  assert.deepEqual([...snapshot.conflicts], ['55']);
+  assert.equal(snapshot.conflicts.has('55'), true);
   assert.deepEqual(snapshot.listings.map(property => property.images), [[], [], ['unique']]);
 });
 
@@ -37,4 +37,22 @@ test('recovers after restart from the configured last valid snapshot', async () 
   const snapshot = await loader();
   assert.equal(snapshot.stale, true);
   assert.equal(snapshot.byId.has('42'), true);
+});
+
+test('CRM action separates duplicate serials and preserves existing unique URLs', () => {
+  const { photoGroup, resolveListings } = require('../services/listingIdentity');
+  const rows = [
+    { serial: '55', mainaction: 'מכירה' },
+    { serial: '55', mainaction: 'השכרה' },
+    { serial: '57', mainaction: 'השכרה' },
+    { serial: '42', mainaction: 'מכירה' },
+  ];
+  const identities = resolveListings(rows);
+  assert.deepEqual(identities.map(r => r.id), ['sale-55', 'rent-55', 'rent-57', '42']);
+  assert.notEqual(photoGroup('מכירה', '55'), photoGroup('השכרה', '55'));
+  assert.equal(photoGroup('להשכרה', '55'), photoGroup('השכרה', '55'));
+  const snapshot = indexCatalog(identities);
+  assert.equal(snapshot.byId.has('55'), false);
+  assert.equal(snapshot.conflicts.has('55'), true);
+  assert.equal(snapshot.byId.has('rent-55'), true);
 });

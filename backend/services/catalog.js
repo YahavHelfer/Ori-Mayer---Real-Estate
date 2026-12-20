@@ -1,3 +1,4 @@
+const { legacyConflicts } = require('./listingIdentity');
 const { fileSnapshot } = require('./catalogSnapshot');
 
 function indexCatalog(properties) {
@@ -6,7 +7,10 @@ function indexCatalog(properties) {
   for (const property of properties) {
     if (property.id) counts.set(property.id, (counts.get(property.id) || 0) + 1);
   }
-  const conflicts = new Set([...counts].filter(([, count]) => count > 1).map(([id]) => id));
+  const conflicts = new Set([...legacyConflicts, ...[...counts].filter(([, count]) => count > 1).map(([id]) => id)]);
+  for (const property of properties) {
+    if (property.ambiguousSerial) conflicts.add(property.ambiguousSerial);
+  }
   const byId = new Map();
   const listings = properties.map(property => {
     if (!property.id || conflicts.has(property.id)) return { ...property, images: [], linkUnavailable: true };
