@@ -44,7 +44,7 @@ export default function FeaturedTestimonials() {
   const featured = testimonialsData.slice(0, 3);
 
   return (
-    <section className="bg-white py-16 md:py-20" dir="rtl">
+    <section className="bg-white py-16 text-stone-900 md:py-20" dir="rtl">
       <div className="container mx-auto px-4">
         <header className="text-center mb-12">
           <h2 className="ui-h2 text-gray-800">לקוחות ממליצים</h2>
@@ -60,7 +60,7 @@ export default function FeaturedTestimonials() {
           ))}
         </div>
         <div className="text-center mt-12">
-  <Link href="/testimonials" className="text-lg text-custom-gold font-semibold hover:underline">
+  <Link href="/testimonials" className="text-lg text-amber-900 font-semibold hover:underline">
     קרא את כל ההמלצות &rarr;
   </Link>
 </div>

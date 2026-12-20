@@ -26,7 +26,7 @@ const CookieBanner: React.FC = () => {
         אנו משתמשים בעוגיות כדי לשפר את חוויית המשתמש באתר. 
         <Link href="/privacy-policy" className="underline ml-2">מדיניות פרטיות</Link>
       </p>
-      <button onClick={handleAccept} className="ui-btn mt-2 bg-blue-500 text-white hover:bg-blue-600 active:bg-blue-700 focus-visible:ring-blue-400 px-4 py-2">
+      <button onClick={handleAccept} className="ui-btn mt-2 bg-blue-700 text-white hover:bg-blue-800 active:bg-blue-900 focus-visible:ring-blue-400 px-4 py-2">
         אישור
       </button>
     </div>
