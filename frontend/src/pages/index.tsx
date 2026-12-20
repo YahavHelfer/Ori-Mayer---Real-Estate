@@ -1,5 +1,6 @@
 // frontend/src/pages/index.tsx
 import Head from 'next/head';
+import Image from 'next/image';
 import Link from 'next/link';
 import { FaCity, FaHome, FaGem, FaSearch, FaClipboardList, FaHandshake, FaCheckCircle } from 'react-icons/fa';
 import PropertyCard from '../components/PropertyCard';
@@ -91,7 +92,7 @@ export default function HomePage({ initialProperties }: HomePageProps) {
   return (
     <div>
       <Head>
-        <title>אורי מאיר נדל"ן - מתווך הבית שלך בתל אביב</title>
+        <title>אורי מאיר נדל&quot;ן - מתווך הבית שלך בתל אביב</title>
         <meta name="description" content="רשימת נכסים עדכנית למכירה ולהשכרה בתל אביב והסביבה. אורי מאיר - המומחה שלך לנדלן." />
         <meta property="og:title" content='אורי מאיר נדל"ן - מתווך הבית שלך'  />
         <meta property="og:description" content="רשימת נכסים עדכנית למכירה ולהשכרה בתל אביב והסביבה." />
@@ -122,9 +123,11 @@ export default function HomePage({ initialProperties }: HomePageProps) {
                   href={card.href}
                   className="group relative overflow-hidden rounded-2xl border border-black/10 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-custom-gold/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-custom-gold/50"
                 >
-                  <img
+                  <Image
                     src={card.image}
-                    alt={card.title}
+                    alt=""
+                    fill
+                    sizes="(max-width: 640px) 100vw, 33vw"
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-black/35" />

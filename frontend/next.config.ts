@@ -18,10 +18,6 @@ const nextConfig: NextConfig = {
     ],
   },
   
-  eslint: {
-    // אזהרה: זה מאפשר לבנייה להצליח גם אם יש שגיאות ESLint בפרויקט
-    ignoreDuringBuilds: true,
-  },
 };
 
 export default nextConfig;

@@ -23,6 +23,7 @@ router.get('/:id', (req, res) => {
   const property = req.catalog.byId.get(req.params.id);
   if (property) return res.json(property);
   if (req.catalog.conflicts.has(req.params.id)) return res.status(409).json({ message: 'Property identifier is ambiguous' });
+  if (req.catalog.stale) return res.set('Retry-After', '60').status(503).json({ message: 'Catalog temporarily unavailable' });
   return res.status(404).json({ message: 'Property not found' });
 });
 

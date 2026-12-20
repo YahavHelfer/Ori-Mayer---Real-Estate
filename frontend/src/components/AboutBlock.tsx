@@ -22,10 +22,10 @@ export default function AboutBlock() {
           {/* עמודת הטקסט */}
           <div className="text-center md:text-right">
             <h2 className="text-3xl sm:text-4xl font-bold text-gray-800 mb-4">
-              המומחה האישי שלך לנדל"ן בתל אביב
+              המומחה האישי שלך לנדל&quot;ן בתל אביב
             </h2>
             <p className="text-lg text-gray-600 leading-relaxed mb-6">
-              נעים מאוד, שמי אורי מאיר. עם ניסיון עשיר, היכרות מעמיקה עם השוק התל אביבי, ומחויבות אישית להצלחה שלכם, אני כאן כדי להפוך את עסקת הנדל"ן הבאה שלכם לחוויה הטובה ביותר. אני מאמין בשקיפות, מקצועיות ושירותיות ללא פשרות.
+              נעים מאוד, שמי אורי מאיר. עם ניסיון עשיר, היכרות מעמיקה עם השוק התל אביבי, ומחויבות אישית להצלחה שלכם, אני כאן כדי להפוך את עסקת הנדל&quot;ן הבאה שלכם לחוויה הטובה ביותר. אני מאמין בשקיפות, מקצועיות ושירותיות ללא פשרות.
             </p>
             <Link href="/about" className="inline-block bg-custom-black text-white font-bold py-3 px-6 rounded-md hover:bg-gray-700 transition-colors text-base">
                 הסיפור המלא שלי

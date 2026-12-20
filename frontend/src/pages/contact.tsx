@@ -97,7 +97,7 @@ export default function ContactPage() {
   return (
     <div dir="rtl">
       <Head>
-        <title>צור קשר - אורי מאיר נדל"ן</title>
+        <title>צור קשר - אורי מאיר נדל&quot;ן</title>
         <meta name="description" content="פנו אלינו בכל שאלה, בקשה או תיאום פגישה. אורי מאיר נדלן לשירותכם." />
       </Head>
 
@@ -221,7 +221,7 @@ export default function ContactPage() {
                   <FaEnvelope className="text-white" size="1.5em" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-800 text-right">דוא"ל</h3>
+                  <h3 className="text-lg font-semibold text-gray-800 text-right">דוא&quot;ל</h3>
                   <a href={`mailto:${contactInfo.email}`} className="text-custom-black hover:text-custom-gold transition-colors block break-all text-right">{contactInfo.email}</a>
                 </div>
               </div>

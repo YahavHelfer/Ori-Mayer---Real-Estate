@@ -1,7 +1,6 @@
 // frontend/src/pages/media.tsx
 import Head from 'next/head';
 import Image from 'next/image';
-import Link from 'next/link';
 import { FaLink } from 'react-icons/fa';
 
 // הגדרת טיפוס (Interface) לכתבה בודדת
@@ -112,7 +111,7 @@ export default function MediaPage() {
                       <h2 className="text-xl font-bold text-gray-800 mb-2 min-h-[3.5rem]">{article.title}</h2>
                       <p className="text-xs text-gray-500 mb-4">{article.date}</p>
                       <p className="text-gray-700 leading-relaxed text-base">
-                        "{article.excerpt}"
+                        &quot;{article.excerpt}&quot;
                       </p>
                     </div>
                     <div className="mt-6 pt-4 border-t border-gray-200">

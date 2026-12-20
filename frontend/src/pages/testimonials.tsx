@@ -2,7 +2,7 @@
 
 import Head from 'next/head';
 import Image from 'next/image';
-import { FaQuoteLeft, FaStar } from 'react-icons/fa';
+import { FaStar } from 'react-icons/fa';
 import type { Testimonial } from '@/types'; // <--- הוספתי ייבוא מהקובץ המרכזי
 
 // הגדרת טיפוס (Interface) הוסרה מכאן כי היא עברה לקובץ המרכזי
@@ -75,7 +75,7 @@ export default function TestimonialsPage() {
   return (
     <div dir="rtl">
       <Head>
-        <title>המלצות לקוחות - אורי מאיר נדל"ן</title>
+        <title>המלצות לקוחות - אורי מאיר נדל&quot;ן</title>
         <meta name="description" content="לקוחות מרוצים מספרים על השירות המקצועי והליווי האישי של אורי מאיר." />
       </Head>
 

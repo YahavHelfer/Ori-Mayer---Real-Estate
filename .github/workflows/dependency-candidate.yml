@@ -1,0 +1,28 @@
+name: Resolve security update candidate
+on:
+  push:
+    branches: [codex/production-readiness]
+    paths: [.github/workflows/dependency-candidate.yml]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        directory: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve patched Next.js on the current major
+        if: matrix.directory == 'frontend'
+        working-directory: frontend
+        run: npm install --package-lock-only --ignore-scripts --save-exact next@15.5.31 eslint-config-next@15.5.31
+      - name: Resolve compatible fixes and output manifests for review
+        working-directory: ${{ matrix.directory }}
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts || true
+          node -e 'const fs=require("node:fs"),z=require("node:zlib"); for(const f of ["package.json","package-lock.json"]) { const data=z.gzipSync(fs.readFileSync(f)).toString("base64"); for(const line of data.match(/.{1,120}/g)) console.log("ORI_MANIFEST:"+f+":"+line); }'
+          npm audit --omit=dev

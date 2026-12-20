@@ -8,7 +8,7 @@ export default function AboutPage() {
   return (
     <div dir="rtl">
       <Head>
-        <title>אודות אורי מאיר - מתווך נדל"ן</title>
+        <title>אודות אורי מאיר - מתווך נדל&quot;ן</title>
         <meta name="description" content="הכירו את אורי מאיר, הניסיון, החזון והערכים שמובילים אותי להצלחה בעסקאות הנדלן שלכם." />
       </Head>
 
@@ -23,7 +23,7 @@ export default function AboutPage() {
         />
         <div className="relative z-10 text-center px-4">
           <h1 className="hero-title">הסיפור מאחורי ההצלחה שלך</h1>
-          <p className="mt-4 text-lg sm:text-xl text-gray-200">הדרך שלי לליווי עסקאות נדל"ן מנצחות</p>
+          <p className="mt-4 text-lg sm:text-xl text-gray-200">הדרך שלי לליווי עסקאות נדל&quot;ן מנצחות</p>
         </div>
       </div>
 
@@ -44,7 +44,7 @@ export default function AboutPage() {
             <div className="md:col-span-3 text-gray-700 text-lg leading-relaxed">
               <h2 className="text-3xl font-bold text-gray-800 mb-4">מי אני?</h2>
               <p className="mb-4">
-                נעים מאוד, שמי אורי מאיר, ואני חי ונושם את עולם הנדל"ן בשנים האחרונות. עם ניסיון עשיר במכירה, קנייה והשכרת נכסים במגוון רחב של אזורים וסוגי נכסים, אני כאן כדי ללוות אתכם יד ביד בכל שלבי העסקה.
+                נעים מאוד, שמי אורי מאיר, ואני חי ונושם את עולם הנדל&quot;ן בשנים האחרונות. עם ניסיון עשיר במכירה, קנייה והשכרת נכסים במגוון רחב של אזורים וסוגי נכסים, אני כאן כדי ללוות אתכם יד ביד בכל שלבי העסקה.
               </p>
               <p className="mb-4">
                 המומחיות שלי היא להבין את הצרכים והרצונות הייחודיים של כל לקוח, ולמצוא עבורו את הנכס המושלם או את הקונה/שוכר האידיאלי. אני מאמין בשקיפות מלאה, מקצועיות ללא פשרות, ושירות אישי בגובה העיניים.

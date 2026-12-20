@@ -23,9 +23,18 @@ test('coalesces refreshes, retains the last valid snapshot and retries', async (
   assert.equal(first, second);
   assert.equal(calls, 1);
   time = 12;
-  assert.equal(await loader(), first);
-  assert.equal(await loader(), first);
+  assert.equal((await loader()).byId, first.byId);
+  assert.equal((await loader()).stale, true);
   assert.equal(calls, 2);
   time = 18;
   assert.deepEqual([...(await loader()).byId.keys()], ['3']);
+});
+
+test('recovers after restart from the configured last valid snapshot', async () => {
+  const loader = createCatalogLoader(async () => { throw new Error('Feed down'); }, {
+    storage: { async read() { return [{ id: '42' }]; } },
+  });
+  const snapshot = await loader();
+  assert.equal(snapshot.stale, true);
+  assert.equal(snapshot.byId.has('42'), true);
 });

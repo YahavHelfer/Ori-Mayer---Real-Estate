@@ -1,3 +1,5 @@
+const { fileSnapshot } = require('./catalogSnapshot');
+
 function indexCatalog(properties) {
   if (!Array.isArray(properties) || !properties.length) throw new Error('Empty catalog snapshot');
   const counts = new Map();
@@ -15,19 +17,26 @@ function indexCatalog(properties) {
   return { listings, byId, conflicts };
 }
 
-function createCatalogLoader(load, { now = Date.now, freshnessMs = 30 * 60_000, retryMs = 60_000 } = {}) {
+function createCatalogLoader(load, { now = Date.now, freshnessMs = 30 * 60_000, retryMs = 60_000, storage } = {}) {
   let snapshot;
   let pending;
   let refreshAt = 0;
+  let attemptedDiskRead = false;
   return async function getCatalog() {
     if (snapshot && now() < refreshAt) return snapshot;
     if (!pending) {
-      pending = Promise.resolve().then(load).then(properties => {
+      pending = Promise.resolve().then(load).then(async properties => {
         snapshot = indexCatalog(properties);
+        if (storage) await storage.write(properties).catch(() => console.warn("Catalog snapshot could not be saved"));
         refreshAt = now() + freshnessMs;
         return snapshot;
-      }).catch(error => {
+      }).catch(async error => {
+        if (!snapshot && storage && !attemptedDiskRead) {
+          attemptedDiskRead = true;
+          try { snapshot = indexCatalog(await storage.read()); } catch {}
+        }
         if (!snapshot) throw error;
+        snapshot = { ...snapshot, stale: true };
         refreshAt = now() + retryMs;
         return snapshot;
       }).finally(() => { pending = undefined; });
@@ -36,4 +45,9 @@ function createCatalogLoader(load, { now = Date.now, freshnessMs = 30 * 60_000, 
   };
 }
 
-module.exports = { indexCatalog, createCatalogLoader, getCatalog: createCatalogLoader(() => require('./crmService').fetchAndProcessProperties()) };
+const snapshotPath = process.env.CATALOG_SNAPSHOT_PATH;
+const getCatalog = createCatalogLoader(() => require('./crmService').fetchAndProcessProperties(), {
+  storage: snapshotPath ? fileSnapshot(snapshotPath) : undefined,
+});
+
+module.exports = { indexCatalog, createCatalogLoader, getCatalog };

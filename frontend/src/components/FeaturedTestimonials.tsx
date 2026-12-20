@@ -1,6 +1,6 @@
 // frontend/src/components/FeaturedTestimonials.tsx
 import Link from 'next/link';
-import { FaQuoteLeft, FaStar } from 'react-icons/fa';
+import { FaStar } from 'react-icons/fa';
 import type { Testimonial } from '@/types'; // <--- הוספתי ייבוא מהקובץ המרכזי
 
 // העתק את הנתונים מעמוד ההמלצות או ייבא אותם
@@ -53,7 +53,7 @@ export default function FeaturedTestimonials() {
           {featured.map((testimonial) => (
             <div key={testimonial.id} className="ui-card bg-gray-50 p-6 text-center">
               {testimonial.rating && <StarRating rating={testimonial.rating} />}
-              <p className="ui-copy-gap text-gray-700 my-4 italic">"{testimonial.text}"</p>
+              <p className="ui-copy-gap text-gray-700 my-4 italic">&quot;{testimonial.text}&quot;</p>
               <p className="font-semibold text-custom-black">{testimonial.name}</p>
               <p className="text-sm text-gray-500">{testimonial.role}</p>
             </div>

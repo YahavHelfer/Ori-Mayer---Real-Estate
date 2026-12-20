@@ -14,7 +14,10 @@ const generateSiteMap = (propertyIds: string[]) => {
     '/rentals',
     '/sold',
     '/testimonials',
-    '/media'
+    '/media',
+    '/community-support',
+    '/community-support-en',
+    '/reservist-support'
   ];
 
   const staticUrls = staticPages.map(page => `${baseUrl}${page}`);
