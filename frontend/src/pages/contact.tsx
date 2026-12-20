@@ -36,7 +36,7 @@ export default function ContactPage() {
   const [statusMessage, setStatusMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
     if (!name || !email || !phone || !message) {
@@ -47,6 +47,7 @@ export default function ContactPage() {
     setStatusMessage('שולח פנייה, אנא המתן...');
 
     const formData = {
+      website: String(new FormData(event.currentTarget).get("website") || ""),
       name,
       email,
       phone,
@@ -125,6 +126,7 @@ export default function ContactPage() {
             <div className="md:col-span-3 bg-white p-6 sm:p-8 rounded-xl shadow-2xl">
               <h2 className="text-2xl font-semibold text-gray-700 mb-6 text-right">השאירו פרטים ונחזור אליכם</h2>
               <form onSubmit={handleSubmit} className="space-y-6">
+                <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
                 <div>
                   <label htmlFor="contact-page-name" className="block text-sm font-medium text-gray-700 mb-1 text-right">
                     שם מלא <span className="text-red-500">*</span>

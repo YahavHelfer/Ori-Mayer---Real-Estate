@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: {
     // 👇 --- זו ההגדרה שנוספה כדי למנוע קריסות --- 👇
-    unoptimized: true,
+    formats: ['image/avif', 'image/webp'],
 
     // הגדרת ה-remotePatterns נשארת כפי שהיא
     remotePatterns: [
@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'webtiv.co.il',
         port: '',
-        pathname: '/getPic.aspx/**',
+        pathname: '/getPic.aspx',
       },
       // אם יש לך עוד hostnames שאתה רוצה לאשר, הוסף אותם כאן
     ],

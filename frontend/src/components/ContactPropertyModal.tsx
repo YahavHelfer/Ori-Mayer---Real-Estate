@@ -30,13 +30,14 @@ export default function ContactPropertyModal({ isOpen, closeModal, property, rea
     }
   }, [isOpen]);
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
     setIsSubmitting(true);
     setStatusMessage('שולח פנייה, אנא המתן...');
 
     const formData = {
+      website: String(new FormData(event.currentTarget).get("website") || ""),
       name,
       email,
       phone,
@@ -130,6 +131,7 @@ export default function ContactPropertyModal({ isOpen, closeModal, property, rea
                 </p>
                 
                 <form onSubmit={handleSubmit}>
+                <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
                   <div className="space-y-5">
                     <div>
                       <label htmlFor="modal-contact-name" className="block text-sm font-medium text-gray-700 mb-1">שם מלא <span className="text-red-500">*</span></label>

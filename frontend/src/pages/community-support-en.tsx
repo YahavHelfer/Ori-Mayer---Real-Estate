@@ -12,7 +12,7 @@ export default function CommunitySupportEnPage() {
   const [statusMessage, setStatusMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
     if (!name || !phone || !email || !message) {
@@ -24,6 +24,7 @@ export default function CommunitySupportEnPage() {
     setStatusMessage('Sending your message, please wait...');
 
     const formData = {
+      website: String(new FormData(event.currentTarget).get("website") || ""),
       name,
       phone,
       email,
@@ -143,6 +144,7 @@ export default function CommunitySupportEnPage() {
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-5">
+                <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
               <div>
                 <label htmlFor="community-support-en-name" className="block text-sm font-medium text-gray-700 mb-1">
                   Full name

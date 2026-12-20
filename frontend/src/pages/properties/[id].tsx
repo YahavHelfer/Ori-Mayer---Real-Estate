@@ -1,5 +1,6 @@
 // frontend/src/pages/properties/[id].tsx
 
+import Link from 'next/link';
 import Head from 'next/head';
 import Image from 'next/image';
 import { GetStaticProps, GetStaticPaths } from 'next';
@@ -15,9 +16,7 @@ import { MdElevator, MdOutlineBalcony, MdOutlineLocalParking, MdAcUnit } from "r
 import { GrAccessibility } from "react-icons/gr";
 
 // ייבוא ל-Lightbox
-import Lightbox from "yet-another-react-lightbox";
-import Zoom from "yet-another-react-lightbox/plugins/zoom";
-import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
+const PropertyGallery = dynamic(() => import('../../components/PropertyGallery'), { ssr: false });
 // ודא שה-CSS של Lightbox ו-Thumbnails מיובא בקובץ _app.tsx
 
 // ייבוא דינמי של רכיב המפה והמודל
@@ -41,6 +40,7 @@ async function geocodeAddress(address: string, city?: string | null): Promise<{ 
 
   try {
     const response = await fetch(url, {
+      signal: AbortSignal.timeout(2500),
       headers: {
         'User-Agent': 'Ori Mayer Real Estate Website/1.0 (https://www.omrealestate.co.il ; orimayerealestate@gmail.com'
       }
@@ -56,8 +56,7 @@ async function geocodeAddress(address: string, city?: string | null): Promise<{ 
       return null;
     }
     return null;
-  } catch (error) {
-    console.error(`Geocoding error for address "${finalQueryAddress}":`, error);
+  } catch {
     return null;
   }
 }
@@ -65,6 +64,7 @@ async function geocodeAddress(address: string, city?: string | null): Promise<{ 
 export const getStaticPaths: GetStaticPaths = async () => {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   let paths: { params: { id: string } }[] = [];
+  if (process.env.CATALOG_FIXTURE === '1') return { paths, fallback: 'blocking' };
   try {
     const res = await fetch(`${apiUrl}/api/properties/all-ids`); // <<< תיקון קטן כאן, הוספת /api
     if (res.ok) {
@@ -97,7 +97,7 @@ export const getStaticProps: GetStaticProps<PropertyPageProps> = async (context)
   const coordinates = property.fullAddress
     ? await geocodeAddress(property.fullAddress, property.city)
     : null;
-  return { props: { property, coordinates }, revalidate: 3600 };
+  return { props: { property, coordinates }, revalidate: 600 };
 };
 
 // רכיבי עזר
@@ -140,11 +140,15 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
   const [openLightbox, setOpenLightbox] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
 
   if (!property) {
     return (
         <div className="container mx-auto p-8 text-center">
-            <p className="text-xl text-gray-600">הנכס המבוקש לא נמצא.</p>
+            <Head><meta name="robots" content="noindex,follow" /></Head>
+            <h1 className="text-2xl font-semibold">לא ניתן להציג את פרטי הנכס בכתובת זו</h1>
+            <Link className="mt-4 inline-block underline" href="/contact">בירור פרטים מול המשרד</Link>
         </div>
     );
   }
@@ -183,6 +187,7 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
             <meta property="og:title" content={pageTitle} />
             <meta property="og:description" content={pageDescription} />
             <meta property="og:image" content={mainImageUrl} />
+            <meta property="og:url" content={pageUrl} />
             <link rel="canonical" href={pageUrl} />
             <script
               type="application/ld+json"
@@ -196,13 +201,13 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
                 <div className="lg:w-3/5 xl:w-2/3">
                     {/* ... גלריית תמונות ... */}
                     {lightboxSlides.length > 0 ? (
-                      <div className="relative w-full h-[350px] sm:h-[450px] md:h-[550px] cursor-pointer group bg-gray-100" onClick={() => { setLightboxIndex(0); setOpenLightbox(true); }}>
+                      <button type="button" aria-label="פתיחת גלריית תמונות" className="relative block w-full h-[350px] sm:h-[450px] md:h-[550px] cursor-pointer group bg-gray-100" onClick={() => { setLightboxIndex(0); setOpenLightbox(true); }}>
                         <Image src={lightboxSlides[0].src} alt={`תמונה ראשית של ${property.street || 'הנכס'}`} fill style={{ objectFit: 'cover' }} className="group-hover:opacity-90 transition-opacity" priority sizes="(max-width: 768px) 100vw, 800px" />
                         {lightboxSlides.length > 1 && (<div className="absolute bottom-4 right-4 bg-black/60 text-white px-3 py-1.5 rounded-lg text-sm shadow-md">לחץ להצגת כל {lightboxSlides.length} התמונות</div>)}
-                      </div>
+                      </button>
                     ) : (
                       <div className="relative w-full h-[350px] sm:h-[450px] md:h-[550px] bg-gray-200 flex items-center justify-center text-gray-500">
-                        <Image src="/placeholder-image.jpg" alt="אין תמונה זמינה" width={300} height={200} style={{ objectFit: 'contain' }} />
+                        <span>אין תמונה זמינה</span>
                       </div>
                     )}
                 </div>
@@ -210,6 +215,7 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
                 <div className="lg:w-2/5 xl:w-1/3 p-6 flex flex-col bg-gray-50">
                     {/* ... פרטי הנכס העיקריים ... */}
                     <header className="mb-4">
+                        <p className="mb-2 text-sm font-semibold text-stone-700">{transactionLabel}</p>
                         <h1 className="text-2xl md:text-3xl font-bold text-gray-800">{property.street || 'פרטי נכס'}</h1>
                         <p className="text-md text-gray-600">{property.neighborhood ? `${property.neighborhood}, ${property.city}` : property.city}</p>
                     </header>
@@ -224,6 +230,16 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
                         {/* ... כפתורי יצירת קשר ... */}
                         <h3 className="text-lg font-semibold text-gray-700 mb-2">לפרטים נוספים ותיאום:</h3>
                         <p className="text-md text-gray-800"><strong>{property.agentName || 'אורי מאיר'}</strong></p>
+                        <a className="inline-block rounded-lg border border-stone-500 px-4 py-2 font-semibold" href={`tel:+${realtorPhoneNumberForWhatsApp}`}>התקשרו</a>
+                        <button type="button" className="mx-3 underline" onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(pageUrl);
+                            setCopyStatus('הקישור הועתק');
+                          } catch {
+                            setCopyStatus('לא ניתן להעתיק את הקישור');
+                          }
+                        }}>העתקת קישור</button>
+                        <span role="status" className="block text-sm">{copyStatus}</span>
                         <button type="button" onClick={() => setIsContactModalOpen(true)} className="w-full inline-flex items-center justify-center bg-custom-gold text-white font-semibold py-3 px-6 rounded-lg hover:bg-opacity-80 transition-colors text-lg shadow-md">פנייה במייל לגבי הנכס</button>
                         <a href={`https://wa.me/${realtorPhoneNumberForWhatsApp}?text=${encodeURIComponent(whatsappMessage)}`} target="_blank" rel="noopener noreferrer" className="w-full inline-flex items-center justify-center bg-green-500 text-white font-semibold py-3 px-6 rounded-lg hover:bg-green-600 transition-colors text-lg shadow-md">
                             <FaWhatsapp className="ml-2 rtl:mr-0 rtl:ml-2" size="1.3em" /> פנייה ב-WhatsApp
@@ -263,17 +279,15 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
                 {coordinates && (
                     <section>
                         <h2 className="text-2xl font-semibold text-gray-800 mb-4 border-b pb-2">מיקום הנכס</h2>
-                        <div className="h-80 md:h-96 w-full rounded-lg overflow-hidden shadow-lg border">
+                        {showMap ? <div className="h-80 md:h-96 w-full rounded-lg overflow-hidden shadow-lg border">
                             <MapDisplay latitude={coordinates.lat} longitude={coordinates.lon} popupText={property.fullAddress || 'מיקום הנכס'} />
-                        </div>
+                        </div> : <button type="button" className="underline" onClick={() => setShowMap(true)}>הצגת מפה</button>}
                     </section>
                 )}
             </div>
         </article>
 
-        {lightboxSlides.length > 0 && (
-            <Lightbox open={openLightbox} close={() => setOpenLightbox(false)} slides={lightboxSlides} index={lightboxIndex} on={{ view: ({ index: currentIndex }) => setLightboxIndex(currentIndex) }} plugins={[Zoom, Thumbnails]} />
-        )}
+        {openLightbox && <PropertyGallery slides={lightboxSlides} index={lightboxIndex} close={() => setOpenLightbox(false)} setIndex={setLightboxIndex} />}
 
         {property && (
             <ContactPropertyModal isOpen={isContactModalOpen} closeModal={() => setIsContactModalOpen(false)} property={property} realtorEmail={realtorEmailForForm} />

@@ -1,0 +1,34 @@
+name: Quality checks
+on:
+  push:
+    branches: [main, codex/production-readiness]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - run: npm test
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npx tsc --noEmit
+        working-directory: frontend
+      - run: npx eslint .
+        working-directory: frontend
+      - if: always()
+        run: npm run build
+        working-directory: frontend
+        env:
+          CATALOG_FIXTURE: '1'

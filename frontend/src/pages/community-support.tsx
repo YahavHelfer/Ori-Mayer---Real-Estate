@@ -29,13 +29,14 @@ export default function CommunitySupportPage() {
   const whatsappNumberForLink = formatPhoneNumberForWhatsApp(contactPhone);
   const whatsappMessage = 'שלום אורי, אשמח לשיחה ראשונית בנושא ליווי קהילות בתהליך העלייה לישראל.';
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
     setIsSubmitting(true);
     setStatusMessage('שולח פנייה, אנא המתן...');
 
     const formData = {
+      website: String(new FormData(event.currentTarget).get("website") || ""),
       name,
       email,
       phone,
@@ -206,6 +207,7 @@ export default function CommunitySupportPage() {
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-6">
+                <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
               <div>
                 <label htmlFor="community-support-name" className="block text-sm font-medium text-gray-700 mb-1 text-right">
                   שם
