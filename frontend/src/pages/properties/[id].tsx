@@ -94,7 +94,7 @@ export const getStaticProps: GetStaticProps<PropertyPageProps> = async (context)
   if (!response.ok) throw new Error('Catalog temporarily unavailable');
   const property: Property = await response.json();
   if (property.id !== id || property.linkUnavailable) throw new Error('Unexpected property identity');
-  const coordinates = property.fullAddress
+  const coordinates = property.fullAddress && process.env.CATALOG_FIXTURE !== '1'
     ? await geocodeAddress(property.fullAddress, property.city)
     : null;
   return { props: { property, coordinates }, revalidate: 600 };

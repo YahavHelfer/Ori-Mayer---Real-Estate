@@ -2,7 +2,7 @@
 
 import Head from 'next/head';
 import Image from 'next/image';
-import { FaStar } from 'react-icons/fa';
+import { FaQuoteLeft, FaStar } from 'react-icons/fa';
 import type { Testimonial } from '@/types'; // <--- הוספתי ייבוא מהקובץ המרכזי
 
 // הגדרת טיפוס (Interface) הוסרה מכאן כי היא עברה לקובץ המרכזי

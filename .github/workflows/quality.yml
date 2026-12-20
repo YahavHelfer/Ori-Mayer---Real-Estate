@@ -23,6 +23,8 @@ jobs:
         working-directory: backend
       - run: npm ci
         working-directory: frontend
+      - run: node --experimental-strip-types --test test/catalog.test.ts
+        working-directory: frontend
       - run: npx tsc --noEmit
         working-directory: frontend
       - run: npx eslint .
