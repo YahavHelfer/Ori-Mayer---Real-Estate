@@ -39,19 +39,13 @@ const parseYesNoToBoolean = (textValue) => {
 };
 
 // הפונקציה מקבלת את אובייקט הנכס מה-XML, את כל מערך התמונות, ואת פרטי המשרד והסוכן
-const mapNewXmlPropertyToModel = (xmlProperty, allPicturesFromServer, officeProfileData, agentProfileData) => {
+const mapNewXmlPropertyToModel = (xmlProperty, picturesById, officeProfileData, agentProfileData) => {
     if (!xmlProperty) return null;
  
-    const propertyId = String(xmlProperty.serial || new Date().getTime()); // ID הנכס
- 
-    let images = [];
-    if (allPicturesFromServer && allPicturesFromServer.length > 0) {
-      images = allPicturesFromServer
-        .filter(pic => String(pic.picserial) === propertyId)
-        .map(pic => pic.picurl)
-        .filter(url => url && typeof url === 'string');
-    }
- 
+    const serial = String(xmlProperty.serial ?? '').trim();
+    const propertyId = /^\d+$/.test(serial) ? serial : null;
+    const images = picturesById.get(propertyId) || [];
+
     const isSoldOrRented = parseStringToBoolean(xmlProperty.gishaYN);
  
     const isPropertyAccessible = false;
@@ -109,61 +103,43 @@ const mapNewXmlPropertyToModel = (xmlProperty, allPicturesFromServer, officeProf
       directions: xmlProperty.direct || null,
       boiler: xmlProperty.boiler || null,
       
-      officeDetails: officeProfileData || null
+      officeDetails: officeProfileData ? { tel1: officeProfileData.tel1 ?? null } : null
     };
   };
   
   async function fetchAndProcessProperties() {
-    if (!CRM_XML_URL || CRM_XML_URL === "כאן_יבוא_ה-URL_של_קובץ_ה-XML_שלך") {
-        console.error("CRM_XML_URL is not configured properly in .env file.");
-        throw new Error("CRM XML URL not configured.");
-    }
-
-    try {
-        console.log(`Fetching XML from: ${CRM_XML_URL}`);
-        const response = await axios.get(CRM_XML_URL, { responseType: 'text' });
-        const xmlData = response.data;
-        console.log("XML data fetched successfully.");
-
-        const parser = new xml2js.Parser({
-            explicitArray: false,
-            trim: true,
-        });
-
-        const result = await parser.parseStringPromise(xmlData);
-
-        if (result && result.NewDataSet) {
-            const propertiesData = result.NewDataSet.Properties;
-            const picturesData = result.NewDataSet.pictures;
-            const officeProfile = result.NewDataSet.officeProfile;
-            const agentProfile = result.NewDataSet.officeAgentsProfile;
-            
-            const listingsArray = ensureArray(propertiesData);
-            const picturesArray = ensureArray(picturesData);
-
-            if (listingsArray.length === 0 || (listingsArray.length === 1 && Object.keys(listingsArray[0]).length === 0)) {
-                console.warn("No 'Properties' items found in NewDataSet or 'Properties' is empty.");
-                return [];
+    if (!CRM_XML_URL) throw new Error('CRM feed is not configured');
+    let response;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+            response = await axios.get(CRM_XML_URL, {
+                responseType: 'text',
+                timeout: 5000,
+                maxContentLength: 15 * 1024 * 1024,
+            });
+            break;
+        } catch (error) {
+            if (attempt === 1 || (error.response && error.response.status < 500)) {
+                throw new Error('CRM feed request failed');
             }
-            
-            const mappedProperties = listingsArray.map(prop => mapNewXmlPropertyToModel(prop, picturesArray, officeProfile, agentProfile)).filter(p => p !== null && p.id !== null);
-            
-            console.log(`Mapped ${mappedProperties.length} properties.`);
-
-            // 👇 --- הוספנו את ההדפסה הזו כדי לראות את הנתונים --- 👇
-            if (mappedProperties.length > 0) {
-              console.log("Data of the first property:", JSON.stringify(mappedProperties[0], null, 2));
-            }
-            
-            return mappedProperties;
-        } else {
-            console.warn("No NewDataSet found in XML or 'NewDataSet' is empty.");
-            return [];
+            await new Promise(resolve => setTimeout(resolve, 300));
         }
-    } catch (error) {
-        console.error('Error in fetchAndProcessProperties:', error.message, error.stack);
-        throw error;
     }
+    const parsed = await new xml2js.Parser({ explicitArray: false, trim: true }).parseStringPromise(response.data);
+    const dataset = parsed?.NewDataSet;
+    const listings = ensureArray(dataset?.Properties);
+    if (!dataset || !listings.length || listings.some(property => !property || typeof property !== 'object')) {
+        throw new Error('Invalid CRM catalog');
+    }
+    const pictures = new Map();
+    for (const picture of ensureArray(dataset.pictures)) {
+        const id = String(picture?.picserial ?? '').trim();
+        if (!/^\d+$/.test(id) || typeof picture?.picurl !== 'string') continue;
+        if (!pictures.has(id)) pictures.set(id, []);
+        pictures.get(id).push(picture.picurl);
+    }
+    return listings.map(property =>
+        mapNewXmlPropertyToModel(property, pictures, dataset.officeProfile, dataset.officeAgentsProfile));
 }
 
 module.exports = { fetchAndProcessProperties };

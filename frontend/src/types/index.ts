@@ -1,7 +1,8 @@
 // frontend/src/types/index.ts
 
 export interface Property {
-  id: string;
+  id: string | null;
+  linkUnavailable?: boolean;
   transactionType?: string | null;
   propertyType?: string | null;
   city?: string | null;
@@ -24,7 +25,7 @@ export interface Property {
   evacuationDate?: string | null;
   directions?: string | null;
   boiler?: string | null;
-  officeDetails?: any; // You can define a more specific type for this
+  officeDetails?: { tel1?: string | null; email?: string | null } | null;
 
   // 👇 --- הוספתי את השדות הבוליאניים החסרים --- 👇
   hasParking?: boolean | null;

@@ -85,44 +85,19 @@ export const getStaticPaths: GetStaticPaths = async () => {
 
 export const getStaticProps: GetStaticProps<PropertyPageProps> = async (context) => {
   const { id } = context.params || {};
-  let property: Property | null = null;
-  let fetchedCoordinates: { lat: number; lon: number } | null = null;
-  
-  if (typeof id === 'string') {
-    try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-      if (!apiUrl) {
-        return { props: { property: null, coordinates: null }, revalidate: 60 };
-      }
-      const res = await fetch(`${apiUrl}/api/properties/${id}`);
-      
-      if (res.ok) {
-        property = await res.json();
-        if (property && (property.fullAddress || (property.street && property.city))) {
-          const addressToGeocode = property.fullAddress || `${property.street || ''}, ${property.city || ''}`.replace(/^,|,$/g, '').trim();
-          if (addressToGeocode) {
-            fetchedCoordinates = await geocodeAddress(addressToGeocode, property.city);
-          }
-        }
-      } else if (res.status === 404) {
-        return { notFound: true };
-      }
-    } catch (error) {
-      console.error(`Error fetching property ${id}:`, error);
-    }
-  }
-
-  if (!property) {
-    return { notFound: true };
-  }
-
-  return {
-    props: {
-      property,
-      coordinates: fetchedCoordinates,
-    },
-    revalidate: 3600,
-  };
+  if (typeof id !== 'string') return { notFound: true };
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!apiUrl) throw new Error('Catalog API is not configured');
+  const response = await fetch(`${apiUrl}/api/properties/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(14000) });
+  if (response.status === 404) return { notFound: true, revalidate: 300 };
+  if (response.status === 409) return { props: { property: null, coordinates: null }, revalidate: 300 };
+  if (!response.ok) throw new Error('Catalog temporarily unavailable');
+  const property: Property = await response.json();
+  if (property.id !== id || property.linkUnavailable) throw new Error('Unexpected property identity');
+  const coordinates = property.fullAddress
+    ? await geocodeAddress(property.fullAddress, property.city)
+    : null;
+  return { props: { property, coordinates }, revalidate: 3600 };
 };
 
 // רכיבי עזר
@@ -175,19 +150,29 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
   }
 
   const lightboxSlides = property.images?.filter(imgUrl => typeof imgUrl === 'string' && imgUrl.trim() !== '').map(imgUrl => ({ src: imgUrl as string })) || [];
-  const rawPhoneForWhatsApp = property.agentPhone || property.officeDetails?.tel1;
+  const rawPhoneForWhatsApp = property.agentPhone || property.officeDetails?.tel1 || '052-8367466';
   const realtorPhoneNumberForWhatsApp = formatPhoneNumberForWhatsApp(rawPhoneForWhatsApp);
   const propertyAddressForMessage = property.fullAddress || `${property.street || ''}, ${property.city || ''}`.replace(/^,|,$/g, '').trim() || `נכס ID: ${property.id}`;
-  const whatsappMessage = `שלום אורי, אני מתעניין/ת בנכס: ${propertyAddressForMessage}. אשמח לפרטים נוספים.`;
+  const whatsappMessage = `שלום אורי, אני מתעניין/ת בנכס: ${propertyAddressForMessage}. אשמח לפרטים נוספים. https://www.omrealestate.co.il/properties/${property.id}`;
   const realtorEmailForForm = property.officeDetails?.email || "orimayerealestate@gmail.com";
 
   // נתונים ל-SEO
-  const pageTitle = `${property.propertyType || 'נכס'} ${property.rooms ? `${property.rooms} חדרים` : ''} למכירה ב${property.street ? `${property.street},` : ''} ${property.city || 'תל אביב'} | אורי מאיר נדל"ן`;
-  const pageDescription = property.description?.substring(0, 160) || `למכירה נכס במיקום מעולה: ${property.fullAddress}. פרטים נוספים באתר של אורי מאיר נדל"ן.`;
-  const mainImageUrl = (lightboxSlides.length > 0) ? lightboxSlides[0].src : 'https://www.omrealestate.co.il/default-share-image.jpg';
+  const transactionLabel = property.isSoldOrRented
+    ? (property.transactionType?.includes('שכר') ? 'שהושכר' : 'שנמכר')
+    : property.transactionType?.includes('שכר') ? 'להשכרה' : property.transactionType?.includes('מכיר') ? 'למכירה' : '';
+  const pageTitle = `${property.propertyType || 'נכס'} ${property.rooms ? `${property.rooms} חדרים` : ''} ${transactionLabel} ב${property.street ? `${property.street},` : ''} ${property.city || 'תל אביב'} | אורי מאיר נדל"ן`;
+  const pageDescription = property.description?.substring(0, 160) || `${transactionLabel} נכס במיקום: ${property.fullAddress}. פרטים נוספים באתר של אורי מאיר נדל"ן.`;
+  const mainImageUrl = (lightboxSlides.length > 0) ? lightboxSlides[0].src : 'https://www.omrealestate.co.il/share-image.jpg';
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.omrealestate.co.il';
   const pageUrl = `${siteUrl}/properties/${property.id}`;
-  const structuredData = { /* ... נתונים מובנים ... */ };
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'RealEstateListing',
+    name: pageTitle,
+    description: pageDescription,
+    url: pageUrl,
+    image: mainImageUrl,
+  };
 
   return (
     <div className="container mx-auto p-4 md:p-6 lg:p-8" dir="rtl">
@@ -201,7 +186,7 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
             <link rel="canonical" href={pageUrl} />
             <script
               type="application/ld+json"
-              dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData, null, 2) }}
+              dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
               key="product-jsonld"
             />
         </Head>

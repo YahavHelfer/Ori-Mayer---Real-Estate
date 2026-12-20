@@ -1,108 +1,66 @@
-// backend/routes/inquiryRoutes.js
 const express = require('express');
+const nodemailer = require('nodemailer');
+const { validateInquiry, createRateLimiter } = require('../services/inquiry');
+const { getCatalog } = require('../services/catalog');
+
 const router = express.Router();
-const nodemailer = require('nodemailer'); // ייבוא nodemailer
+const allow = createRateLimiter();
+let transporter;
 
-// POST /api/send-inquiry
 router.post('/send-inquiry', async (req, res) => {
-  // אנו עדיין מקבלים את recipientEmail מה-Frontend, אך לא נשתמש בו ישירות בשדה "to" של האימייל
-  const { name, email, phone, message, propertyId, propertyAddress /*, recipientEmail (לא בשימוש ישיר לנמען) */ } = req.body;
-
-  console.log('Received inquiry for /api/send-inquiry:');
-  console.log('Name:', name);
-  console.log('Email from (sender):', email); // האימייל של מי שמילא את הטופס
-  console.log('Phone:', phone);
-  console.log('Message:', message);
-  if (propertyId) console.log('Property ID:', propertyId);
-  if (propertyAddress) console.log('Property Address:', propertyAddress);
-  // console.log('Recipient Email from frontend (not used for "to" field):', recipientEmail); // להמחשה בלבד
-
-  // ולידציה בסיסית של הקלט
-  if (!name || !email || !phone || !message) { // recipientEmail לא נבדק כאן כי הוא לא ישמש לנמען מה-body
-    console.error("Validation Error: Missing required fields from form.");
-    return res.status(400).json({ success: false, message: 'נא למלא את כל שדות החובה: שם, אימייל, טלפון והודעה.' });
+  if (!allow(req.ip)) {
+    res.set('Retry-After', '600');
+    return res.status(429).json({ success: false, message: 'בוצעו יותר מדי ניסיונות. נסו שוב מאוחר יותר.' });
   }
 
-  // בדיקה אם הוגדר אימייל נמען בשרת
-  if (!process.env.RECIPIENT_EMAIL) {
-    console.error("Server Configuration Error: RECIPIENT_EMAIL is not defined in backend .env file.");
-    return res.status(500).json({ success: false, message: 'שגיאת תצורה בשרת. לא ניתן לשלוח את הפנייה כרגע.' });
+  const inquiry = validateInquiry(req.body);
+  if (!inquiry || req.body.website) {
+    return res.status(400).json({ success: false, message: 'יש לבדוק את פרטי הפנייה ולנסות שוב.' });
   }
-
-  console.log('SMTP env presence:', {
-    EMAIL_FROM_ADDRESS: Boolean(process.env.EMAIL_FROM_ADDRESS),
-    RECIPIENT_EMAIL: Boolean(process.env.RECIPIENT_EMAIL),
-    SMTP_USER: Boolean(process.env.SMTP_USER),
-    SMTP_PASS: Boolean(process.env.SMTP_PASS),
-  });
-
-  // יצירת Transporter של Nodemailer באמצעות משתני הסביבה
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: parseInt(process.env.SMTP_PORT || "587"),
-    secure: process.env.SMTP_SECURE === 'true', // המרה לבוליאני
-    auth: {
-      user: process.env.SMTP_USER, // לדוגמה "apikey" עבור SendGrid
-      pass: process.env.SMTP_PASS, // מפתח ה-API שלך
-    },
-  });
-
-  // הכנת תוכן האימייל
-  let emailSubject = `פנייה חדשה מאתר הנדל"ן - ${name}`;
-  let emailHtmlBody = `
-    <h1>פנייה חדשה מאתר הנדל"ן</h1>
-    <p><strong>שם הפונה:</strong> ${name}</p>
-    <p><strong>אימייל לחזרה:</strong> <a href="mailto:${email}">${email}</a></p>
-    <p><strong>טלפון לחזרה:</strong> <a href="tel:${phone}">${phone}</a></p>
-  `;
-
-  if (propertyAddress) {
-    emailSubject = `פנייה בנוגע לנכס: ${propertyAddress} - מאת ${name}`;
-    emailHtmlBody += `<p><strong>בנוגע לנכס:</strong> ${propertyAddress} (ID: ${propertyId || 'לא צוין'})</p>`;
-  }
-
-  emailHtmlBody += `
-    <hr style="margin: 20px 0;">
-    <h3>הודעה:</h3>
-    <p style="white-space: pre-wrap; font-size: 1.1em;">${message}</p>
-    <hr style="margin: 20px 0;">
-    <p style="font-size: 0.9em; color: #555;">זוהי הודעה אוטומטית מאתר הנדל"ן שלך.</p>
-  `;
-
-  const mailOptions = {
-    from: `"אתר נדל"ן - פנייה מ ${name}" <${process.env.EMAIL_FROM_ADDRESS}>`, // האימייל המאומת שלך ב-SendGrid
-    to: process.env.RECIPIENT_EMAIL, //  <<< האימייל שאליו הפניות מגיעות (מוגדר ב-backend/.env)
-    replyTo: email,     // האימייל של הפונה
-    subject: emailSubject,
-    html: emailHtmlBody,
-  };
 
   try {
-    try {
-      await transporter.verify();
-      console.log('SMTP transporter.verify() succeeded');
-    } catch (error) {
-      console.error('SMTP transporter.verify() failed:', {
-        message: error?.message,
-        code: error?.code,
-        response: error?.response,
-      });
-      return res.status(500).json({ success: false, message: 'אירעה שגיאה פנימית בשליחת הפנייה. אנא נסה שוב מאוחר יותר או פנה ישירות.' });
+    let property;
+    if (inquiry.propertyId) {
+      const { byId } = await getCatalog();
+      property = byId.get(inquiry.propertyId);
+      if (!property) {
+        return res.status(409).json({ success: false, message: 'לא ניתן לשייך את הפנייה לנכס. אפשר לפנות אלינו דרך עמוד צור קשר.' });
+      }
     }
 
-    console.log(`Attempting to send email via Nodemailer to: ${process.env.RECIPIENT_EMAIL}`);
-    let info = await transporter.sendMail(mailOptions);
-    console.log('Email sent successfully! Message ID:', info.messageId);
-    // console.log('Preview URL (if available, for some transporters like Ethereal): %s', nodemailer.getTestMessageUrl(info));
-    res.status(200).json({ success: true, message: 'הפנייה נשלחה בהצלחה! ניצור איתך קשר בהקדם.' });
-  } catch (error) {
-    console.error('Error sending email with Nodemailer:', {
-      message: error?.message,
-      code: error?.code,
-      response: error?.response,
+    const { RECIPIENT_EMAIL, EMAIL_FROM_ADDRESS, SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS } = process.env;
+    if (!RECIPIENT_EMAIL || !EMAIL_FROM_ADDRESS || !SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+      throw new Error('SMTP configuration missing');
+    }
+    transporter ??= nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: Number(SMTP_PORT || 587),
+      secure: SMTP_SECURE === 'true',
+      auth: { user: SMTP_USER, pass: SMTP_PASS },
+      connectionTimeout: 7000,
+      greetingTimeout: 7000,
+      socketTimeout: 12000,
     });
-    // שקול אם להחזיר הודעה גנרית יותר למשתמש, ולתעד את השגיאה המפורטת בצד השרת בלבד.
-    res.status(500).json({ success: false, message: 'אירעה שגיאה פנימית בשליחת הפנייה. אנא נסה שוב מאוחר יותר או פנה ישירות.' });
+
+    const siteUrl = process.env.SITE_URL || 'https://www.omrealestate.co.il';
+    const propertyText = property
+      ? '\nנכס: ' + (property.fullAddress || property.street) + ' (' + property.id + ')\n'
+        + new URL('/properties/' + encodeURIComponent(property.id), siteUrl).href + '\n'
+      : '';
+    const result = await transporter.sendMail({
+      from: EMAIL_FROM_ADDRESS,
+      to: RECIPIENT_EMAIL,
+      replyTo: inquiry.email,
+      subject: property ? 'פנייה חדשה בנוגע לנכס'
+        : inquiry.topic === 'community-support' ? 'פנייה חדשה בנושא ליווי קהילות' : 'פנייה חדשה מאתר הנדל״ן',
+      text: 'שם: ' + inquiry.name + '\nאימייל: ' + inquiry.email + '\nטלפון: ' + inquiry.phone + '\n'
+        + propertyText + '\n' + inquiry.message,
+    });
+    if (!result.accepted?.length) throw new Error('SMTP recipient not accepted');
+    return res.json({ success: true, message: 'הפנייה התקבלה. ניצור איתך קשר בהקדם.' });
+  } catch {
+    console.error('Inquiry could not be accepted');
+    return res.status(503).json({ success: false, message: 'לא ניתן לשלוח כרגע. אפשר לנסות שוב או לפנות אלינו ישירות.' });
   }
 });
 

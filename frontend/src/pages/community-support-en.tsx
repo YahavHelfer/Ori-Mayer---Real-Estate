@@ -14,6 +14,7 @@ export default function CommunitySupportEnPage() {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
     if (!name || !phone || !email || !message) {
       setStatusMessage('Please fill in all fields.');
       return;
@@ -48,6 +49,7 @@ export default function CommunitySupportEnPage() {
 
       if (response.ok) {
         const result = await response.json();
+        if (result.success !== true) throw new Error("Inquiry was not accepted");
         setStatusMessage(result.message || 'Your inquiry was sent successfully. We will contact you soon.');
         setName('');
         setPhone('');

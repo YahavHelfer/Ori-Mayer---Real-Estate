@@ -5,21 +5,23 @@ const cors = require('cors');
 const helmet = require('helmet');
 
 const app = express();
-const PORT = process.env.BACKEND_PORT || 3001;
+const PORT = process.env.PORT || process.env.BACKEND_PORT || 3001;
 
-// Middlewares
-app.use(helmet()); // Use helmet for security
-app.use(cors({
-  origin: function (origin, callback) {
-    const allowlist = ['http://localhost:3000', 'https://www.omrealestate.co.il'];
-    if (!origin || allowlist.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
+const origins = new Set(['https://www.omrealestate.co.il', 'https://omrealestate.co.il']);
+if (process.env.NODE_ENV !== 'production') origins.add('http://localhost:3000');
+if (process.env.PREVIEW_ORIGIN) origins.add(process.env.PREVIEW_ORIGIN);
+
+const proxyHops = Number(process.env.TRUST_PROXY_HOPS);
+if (Number.isInteger(proxyHops) && proxyHops > 0) app.set('trust proxy', proxyHops);
+app.use(helmet());
+app.use((req, res, next) => {
+  if (req.headers.origin && !origins.has(req.headers.origin)) {
+    return res.status(403).json({ error: 'Origin not allowed' });
   }
-})); // Configure CORS with allowlist
-app.use(express.json()); // מאפשר לשרת לקרוא JSON מגוף הבקשה - חשוב מאוד!
+  next();
+});
+app.use(cors({ origin: [...origins] }));
+app.use(express.json({ limit: '16kb' }));
 
 app.get('/api', (req, res) => {
     res.json({ message: "Welcome to the Real Estate API!" });
@@ -41,11 +43,10 @@ app.use((req, res, next) => {
 }); // 404 handler
 
 app.use((err, req, res, next) => {
-  res.status(500).json({
-    error: err.message,
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
-  });
-}); // Centralized error handler
+  if (res.headersSent) return next(err);
+  const status = err.status === 400 || err.status === 413 ? err.status : 500;
+  return res.status(status).json({ error: status === 500 ? 'Internal error' : 'Invalid request' });
+});
 
 app.listen(PORT, () => {
   console.log(`Backend server is running on http://localhost:${PORT}`);

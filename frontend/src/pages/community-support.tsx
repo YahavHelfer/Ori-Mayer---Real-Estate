@@ -31,6 +31,7 @@ export default function CommunitySupportPage() {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setStatusMessage('שולח פנייה, אנא המתן...');
 
@@ -39,8 +40,7 @@ export default function CommunitySupportPage() {
       email,
       phone,
       message,
-      propertyId: 'community-support',
-      propertyAddress: 'ליווי קהילות',
+      topic: 'community-support',
       recipientEmail,
     };
 
@@ -62,6 +62,7 @@ export default function CommunitySupportPage() {
 
       if (response.ok) {
         const result = await response.json();
+        if (result.success !== true) throw new Error("Inquiry was not accepted");
         setStatusMessage(result.message || 'הפנייה נשלחה בהצלחה! ניצור איתך קשר בהקדם.');
         setName('');
         setPhone('');

@@ -32,6 +32,7 @@ export default function ContactPropertyModal({ isOpen, closeModal, property, rea
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setStatusMessage('שולח פנייה, אנא המתן...');
 
@@ -45,7 +46,7 @@ export default function ContactPropertyModal({ isOpen, closeModal, property, rea
       recipientEmail: realtorEmail,
     };
 
-    console.log("Form data to be sent:", formData);
+
 
     try {
       const backendApiUrl = process.env.NEXT_PUBLIC_API_URL; // קבלת ה-URL של ה-API מה-Backend
@@ -65,7 +66,8 @@ export default function ContactPropertyModal({ isOpen, closeModal, property, rea
       setIsSubmitting(false);
 
       if (response.ok) {
-        const result = await response.json(); // קריאת התשובה מהשרת
+        const result = await response.json();
+        if (result.success !== true) throw new Error("Inquiry was not accepted"); // קריאת התשובה מהשרת
         setStatusMessage(result.message || 'הפנייה נשלחה בהצלחה! ניצור איתך קשר בהקדם.');
         setName('');
         setEmail('');

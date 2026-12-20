@@ -38,6 +38,7 @@ export default function ContactPage() {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
     if (!name || !email || !phone || !message) {
         setStatusMessage('אנא מלא את כל שדות החובה.');
         return;
@@ -71,6 +72,7 @@ export default function ContactPage() {
 
       if (response.ok) {
         const result = await response.json();
+        if (result.success !== true) throw new Error("Inquiry was not accepted");
         setStatusMessage(result.message || 'הפנייה נשלחה בהצלחה! ניצור איתך קשר בהקדם.');
         setName('');
         setEmail('');

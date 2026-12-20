@@ -21,31 +21,19 @@ interface PropertyCardProps {
 }
 
 export default function PropertyCard({ property, statusLabel }: PropertyCardProps) {
-  const mainImage = property.images && property.images.length > 0 && property.images[0]
-                    ? property.images[0]
-                    : '/placeholder-image.jpg';
-
-  return (
-    <div 
-      dir="rtl"
-      className="group ui-card bg-white border border-black/10 overflow-hidden w-full sm:w-[340px] flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-custom-gold/50"
-    >
-      <Link href={`/properties/${property.id}`} className="block flex flex-col flex-grow">
+  const mainImage = property.images?.[0];
+  const link = property.id && !property.linkUnavailable ? '/properties/' + encodeURIComponent(property.id) : null;
+  const content = (
+    <>
         <div className="relative w-full h-56">
-          <Image
+          {mainImage ? <Image
             src={mainImage}
             alt={property.fullAddress || 'תמונת הנכס'}
             fill
             style={{ objectFit: 'cover' }}
-            priority={true}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 340px"
             className="group-hover:scale-105 transition-transform duration-500"
-            onError={(e) => {
-              (e.target as HTMLImageElement).onerror = null;
-              (e.target as HTMLImageElement).src = '/placeholder-image.jpg';
-            }}
-          />
-
+          /> : <div className="absolute inset-0 bg-stone-100" />}
           {/* הצגת תווית "סוג עסקה" או "נמכר" */}
           <div className="absolute top-2 right-2 flex flex-col items-end gap-2">
             {statusLabel && ( // <<< מציג את תווית הסטטוס אם היא קיימת
@@ -86,7 +74,7 @@ export default function PropertyCard({ property, statusLabel }: PropertyCardProp
             </div>
             <div className="flex items-center space-x-2 rtl:space-x-reverse">
               <BsBuilding className="text-custom-gold ml-1" size="1.1em" />
-              <span>{property.floor !== null ? `קומה ${property.floor}` : 'קומה: -'} {property.totalFloors ? `מתוך ${property.totalFloors}` : ''}</span>
+              <span>{property.floor != null ? `קומה ${property.floor}` : 'קומה: -'} {property.totalFloors ? `מתוך ${property.totalFloors}` : ''}</span>
             </div>
             <div className="flex items-center space-x-2 rtl:space-x-reverse">
               <MdElevator className="text-custom-gold ml-1" size="1.1em" />
@@ -102,7 +90,12 @@ export default function PropertyCard({ property, statusLabel }: PropertyCardProp
             </p>
           </div>
         </div>
-      </Link>
-    </div>
+      {property.linkUnavailable && <p className="px-5 pb-4 text-sm text-stone-700">פרטי הנכס זמינים דרך המשרד</p>}
+    </>
+  );
+  return (
+    <article dir="rtl" className="group ui-card w-full overflow-hidden border border-stone-200 bg-white shadow-sm sm:w-[340px]">
+      {link ? <Link href={link} className="block h-full">{content}</Link> : content}
+    </article>
   );
 }

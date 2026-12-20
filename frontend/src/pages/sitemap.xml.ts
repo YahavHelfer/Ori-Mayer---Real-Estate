@@ -21,7 +21,7 @@ const generateSiteMap = (propertyIds: string[]) => {
   
   const propertyUrls = propertyIds.map(id => `${baseUrl}/properties/${id}`);
 
-  const allUrls = [...staticUrls, ...propertyUrls];
+  const allUrls = [...new Set([...staticUrls, ...propertyUrls])];
 
   return `<?xml version="1.0" encoding="UTF-8"?>
    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -30,9 +30,6 @@ const generateSiteMap = (propertyIds: string[]) => {
          return `
            <url>
                <loc>${url}</loc>
-               <lastmod>${new Date().toISOString()}</lastmod>
-               <changefreq>daily</changefreq>
-               <priority>0.8</priority>
            </url>
          `;
        })
@@ -43,18 +40,20 @@ const generateSiteMap = (propertyIds: string[]) => {
 
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  let propertyIds: string[] = [];
+  let propertyIds: string[];
 
   try {
     // קריאה ל-backend כדי לקבל את כל מזהי הנכסים
-    const request = await fetch(`${apiUrl}/api/properties/all-ids`);
-    if (request.ok) {
-      const ids = await request.json();
-      // ודא שכל ה-ID הם מחרוזות
-      propertyIds = ids.map((id: any) => String(id));
-    }
-  } catch (error) {
-    console.error("Sitemap generation failed to fetch property IDs:", error);
+    const request = await fetch(`${apiUrl}/api/properties/all-ids`, { signal: AbortSignal.timeout(14000) });
+    if (!request.ok) throw new Error('Catalog unavailable');
+    const ids: unknown = await request.json();
+    if (!Array.isArray(ids)) throw new Error('Invalid catalog identifiers');
+    propertyIds = ids.filter((id): id is string => typeof id === 'string' && /^\d+$/.test(id));
+  } catch {
+    res.statusCode = 503;
+    res.setHeader("Retry-After", "60");
+    res.end();
+    return { props: {} };
   }
 
   const sitemap = generateSiteMap(propertyIds);
