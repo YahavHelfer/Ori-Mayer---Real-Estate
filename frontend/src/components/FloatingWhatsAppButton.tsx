@@ -1,4 +1,5 @@
 // frontend/src/components/FloatingWhatsAppButton.tsx
+import { emitConversion } from '../lib/conversions';
 import React from 'react';
 import { FaWhatsapp } from 'react-icons/fa';
 
@@ -37,6 +38,7 @@ const FloatingWhatsAppButton = () => {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="צור קשר ב-WhatsApp"
+      onClick={() => emitConversion("whatsapp_click")}
       className="fixed bottom-5 right-5 z-50 bg-green-500 text-white rounded-full p-4 shadow-lg hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 transition-transform hover:scale-110"
     >
       <FaWhatsapp size={28} />

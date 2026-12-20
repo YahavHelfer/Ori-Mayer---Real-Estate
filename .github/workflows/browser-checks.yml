@@ -55,6 +55,13 @@ jobs:
               "$CHROME_PATH" --headless --no-sandbox --hide-scrollbars --window-size="$size" --screenshot="$PWD/reports/$stage-$device.png" "$url"
             done
           done
+      - name: Exercise search and gallery in Chromium and WebKit
+        if: always()
+        run: |
+          npm install --prefix /tmp/ori-browser --no-audit --no-save playwright
+          /tmp/ori-browser/node_modules/.bin/playwright install --with-deps chromium webkit
+          cp test/browser-smoke.mjs /tmp/ori-browser/browser-smoke.mjs
+          node /tmp/ori-browser/browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

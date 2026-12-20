@@ -5,6 +5,9 @@ import Head from 'next/head';
 import Image from 'next/image';
 import { GetStaticProps, GetStaticPaths } from 'next';
 import type { Property } from '../../types';
+import { loadProperties } from '../../lib/catalog';
+import { emitConversion } from '../../lib/conversions';
+import PropertyCard from '../../components/PropertyCard';
 import dynamic from 'next/dynamic';
 import React, { useState } from 'react';
 
@@ -25,6 +28,7 @@ const ContactPropertyModal = dynamic(() => import('../../components/ContactPrope
 
 interface PropertyPageProps {
   property: Property | null;
+  similarProperties?: Property[];
   coordinates?: { lat: number; lon: number } | null;
 }
 
@@ -61,27 +65,7 @@ async function geocodeAddress(address: string, city?: string | null): Promise<{ 
   }
 }
 
-export const getStaticPaths: GetStaticPaths = async () => {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  let paths: { params: { id: string } }[] = [];
-  if (process.env.CATALOG_FIXTURE === '1') return { paths, fallback: 'blocking' };
-  try {
-    const res = await fetch(`${apiUrl}/api/properties/all-ids`); // <<< תיקון קטן כאן, הוספת /api
-    if (res.ok) {
-      const ids: (string | number)[] = await res.json();
-      paths = ids.map(id => ({
-        params: { id: String(id) },
-      }));
-    }
-  } catch (error) {
-    console.error("Error fetching property IDs for getStaticPaths:", error);
-  }
-  
-  return {
-    paths,
-    fallback: 'blocking',
-  };
-};
+export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
 
 export const getStaticProps: GetStaticProps<PropertyPageProps> = async (context) => {
   const { id } = context.params || {};
@@ -94,10 +78,17 @@ export const getStaticProps: GetStaticProps<PropertyPageProps> = async (context)
   if (!response.ok) throw new Error('Catalog temporarily unavailable');
   const property: Property = await response.json();
   if (property.id !== id || property.linkUnavailable) throw new Error('Unexpected property identity');
-  const coordinates = property.fullAddress && process.env.CATALOG_FIXTURE !== '1'
-    ? await geocodeAddress(property.fullAddress, property.city)
-    : null;
-  return { props: { property, coordinates }, revalidate: 600 };
+  const catalogPath = property.transactionType?.includes('שכר') ? '/rent' : '/sale';
+  const [coordinates, catalog] = await Promise.all([
+    property.fullAddress && process.env.CATALOG_FIXTURE !== '1'
+      ? geocodeAddress(property.fullAddress, property.city) : null,
+    property.city && !property.isSoldOrRented ? loadProperties(catalogPath).catch(() => []) : [],
+  ]);
+  const similarProperties = catalog
+    .filter(candidate => candidate.id && candidate.id !== property.id && !candidate.linkUnavailable && candidate.city === property.city)
+    .sort((a, b) => Number(b.neighborhood === property.neighborhood) - Number(a.neighborhood === property.neighborhood))
+    .slice(0, 3);
+  return { props: { property, coordinates, similarProperties }, revalidate: 600 };
 };
 
 // רכיבי עזר
@@ -136,7 +127,7 @@ const formatPhoneNumberForWhatsApp = (phone: string | null | undefined): string 
 };
 
 // רכיב העמוד הראשי
-export default function PropertyPage({ property, coordinates }: PropertyPageProps) {
+export default function PropertyPage({ property, coordinates, similarProperties = [] }: PropertyPageProps) {
   const [openLightbox, setOpenLightbox] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
@@ -230,7 +221,7 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
                         {/* ... כפתורי יצירת קשר ... */}
                         <h3 className="text-lg font-semibold text-gray-700 mb-2">לפרטים נוספים ותיאום:</h3>
                         <p className="text-md text-gray-800"><strong>{property.agentName || 'אורי מאיר'}</strong></p>
-                        <a className="inline-block rounded-lg border border-stone-500 px-4 py-2 font-semibold" href={`tel:+${realtorPhoneNumberForWhatsApp}`}>התקשרו</a>
+                        <a className="inline-block rounded-lg border border-stone-500 px-4 py-2 font-semibold" onClick={() => emitConversion("phone_click", property.id)} href={`tel:+${realtorPhoneNumberForWhatsApp}`}>התקשרו</a>
                         <button type="button" className="mx-3 underline" onClick={async () => {
                           try {
                             await navigator.clipboard.writeText(pageUrl);
@@ -241,7 +232,7 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
                         }}>העתקת קישור</button>
                         <span role="status" className="block text-sm">{copyStatus}</span>
                         <button type="button" onClick={() => setIsContactModalOpen(true)} className="w-full inline-flex items-center justify-center bg-custom-gold text-white font-semibold py-3 px-6 rounded-lg hover:bg-opacity-80 transition-colors text-lg shadow-md">פנייה במייל לגבי הנכס</button>
-                        <a href={`https://wa.me/${realtorPhoneNumberForWhatsApp}?text=${encodeURIComponent(whatsappMessage)}`} target="_blank" rel="noopener noreferrer" className="w-full inline-flex items-center justify-center bg-green-500 text-white font-semibold py-3 px-6 rounded-lg hover:bg-green-600 transition-colors text-lg shadow-md">
+                        <a onClick={() => emitConversion("whatsapp_click", property.id)} href={`https://wa.me/${realtorPhoneNumberForWhatsApp}?text=${encodeURIComponent(whatsappMessage)}`} target="_blank" rel="noopener noreferrer" className="w-full inline-flex items-center justify-center bg-green-500 text-white font-semibold py-3 px-6 rounded-lg hover:bg-green-600 transition-colors text-lg shadow-md">
                             <FaWhatsapp className="ml-2 rtl:mr-0 rtl:ml-2" size="1.3em" /> פנייה ב-WhatsApp
                         </a>
                     </div>
@@ -286,6 +277,19 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
                 )}
             </div>
         </article>
+
+        {similarProperties.length > 0 && (
+          <section className="py-10">
+            <h2 className="mb-5 text-2xl font-semibold">נכסים דומים</h2>
+            <div className="grid justify-items-center gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {similarProperties.map(candidate => <PropertyCard key={candidate.id} property={candidate} />)}
+            </div>
+          </section>
+        )}
+        <div className="sticky bottom-0 z-30 flex min-h-14 items-center gap-4 border-t bg-white px-4 pr-24 shadow-lg md:hidden">
+          <a onClick={() => emitConversion("phone_click", property.id)} href={`tel:+${realtorPhoneNumberForWhatsApp}`} className="underline">התקשרו</a>
+          <button type="button" className="rounded-md bg-custom-black px-5 py-2 text-white" onClick={() => setIsContactModalOpen(true)}>פנייה לגבי הנכס</button>
+        </div>
 
         {openLightbox && <PropertyGallery slides={lightboxSlides} index={lightboxIndex} close={() => setOpenLightbox(false)} setIndex={setLightboxIndex} />}
 

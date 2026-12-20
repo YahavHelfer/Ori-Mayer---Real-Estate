@@ -1,3 +1,4 @@
+import { emitConversion } from '../lib/conversions';
 import Head from 'next/head';
 import Link from 'next/link';
 import React, { useState } from 'react';
@@ -51,6 +52,7 @@ export default function CommunitySupportEnPage() {
       if (response.ok) {
         const result = await response.json();
         if (result.success !== true) throw new Error("Inquiry was not accepted");
+        emitConversion("inquiry_accepted", undefined);
         setStatusMessage(result.message || 'Your inquiry was sent successfully. We will contact you soon.');
         setName('');
         setPhone('');

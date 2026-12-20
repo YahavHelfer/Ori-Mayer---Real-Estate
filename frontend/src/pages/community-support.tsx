@@ -1,3 +1,4 @@
+import { emitConversion } from '../lib/conversions';
 import Head from 'next/head';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -64,6 +65,7 @@ export default function CommunitySupportPage() {
       if (response.ok) {
         const result = await response.json();
         if (result.success !== true) throw new Error("Inquiry was not accepted");
+        emitConversion("inquiry_accepted", undefined);
         setStatusMessage(result.message || 'הפנייה נשלחה בהצלחה! ניצור איתך קשר בהקדם.');
         setName('');
         setPhone('');

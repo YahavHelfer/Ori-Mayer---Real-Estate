@@ -1,5 +1,6 @@
 // frontend/src/components/ContactPropertyModal.tsx
 "use client"; // רכיבים עם אינטראקטיביות צריכים להיות Client Components
+import { emitConversion } from '../lib/conversions';
 import { Dialog, Transition } from '@headlessui/react';
 import React, { Fragment, useState, useEffect } from 'react';
 import type { Property } from '../types'; // ודא שהנתיב לטיפוס Property נכון
@@ -68,7 +69,8 @@ export default function ContactPropertyModal({ isOpen, closeModal, property, rea
 
       if (response.ok) {
         const result = await response.json();
-        if (result.success !== true) throw new Error("Inquiry was not accepted"); // קריאת התשובה מהשרת
+        if (result.success !== true) throw new Error("Inquiry was not accepted");
+        emitConversion("inquiry_accepted", property?.id); // קריאת התשובה מהשרת
         setStatusMessage(result.message || 'הפנייה נשלחה בהצלחה! ניצור איתך קשר בהקדם.');
         setName('');
         setEmail('');
