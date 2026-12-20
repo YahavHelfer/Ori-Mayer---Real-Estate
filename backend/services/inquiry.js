@@ -1,3 +1,5 @@
+const { createHmac, randomBytes } = require('node:crypto');
+
 const limits = { name: 100, email: 254, phone: 32, message: 4000 };
 
 function validateInquiry(body) {
@@ -45,4 +47,31 @@ function createRateLimiter({ windowMs = 600_000, limit = 8, capacity = 10_000, n
   };
 }
 
-module.exports = { validateInquiry, createRateLimiter };
+function createInquiryDeduplicator({ now = Date.now, ttlMs = 120_000, capacity = 1500 } = {}) {
+  const entries = new Map();
+  const key = randomBytes(32);
+
+  return async function submitOnce(inquiry, send) {
+    const time = now();
+    const fingerprint = createHmac('sha256', key).update(JSON.stringify(inquiry)).digest('hex');
+    for (const [id, entry] of entries) {
+      if (entry.expiresAt <= time) entries.delete(id);
+    }
+    const existing = entries.get(fingerprint);
+    if (existing) return existing.promise;
+    if (entries.size >= capacity) throw new Error('Inquiry queue is full');
+
+    const entry = { expiresAt: Infinity, promise: null };
+    entry.promise = Promise.resolve().then(send).then(result => {
+      entry.expiresAt = now() + ttlMs;
+      return result;
+    }).catch(error => {
+      entries.delete(fingerprint);
+      throw error;
+    });
+    entries.set(fingerprint, entry);
+    return entry.promise;
+  };
+}
+
+module.exports = { validateInquiry, createRateLimiter, createInquiryDeduplicator };

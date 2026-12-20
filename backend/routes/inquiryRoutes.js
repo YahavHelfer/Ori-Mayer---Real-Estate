@@ -1,10 +1,11 @@
 const express = require('express');
 const nodemailer = require('nodemailer');
-const { validateInquiry, createRateLimiter } = require('../services/inquiry');
+const { validateInquiry, createRateLimiter, createInquiryDeduplicator } = require('../services/inquiry');
 const { getCatalog } = require('../services/catalog');
 
 const router = express.Router();
 const allow = createRateLimiter();
+const submitOnce = createInquiryDeduplicator();
 let transporter;
 
 router.post('/send-inquiry', async (req, res) => {
@@ -47,16 +48,20 @@ router.post('/send-inquiry', async (req, res) => {
       ? '\nנכס: ' + (property.fullAddress || property.street) + ' (' + property.id + ')\n'
         + new URL('/properties/' + encodeURIComponent(property.id), siteUrl).href + '\n'
       : '';
-    const result = await transporter.sendMail({
-      from: EMAIL_FROM_ADDRESS,
-      to: RECIPIENT_EMAIL,
-      replyTo: inquiry.email,
-      subject: property ? 'פנייה חדשה בנוגע לנכס'
-        : inquiry.topic === 'community-support' ? 'פנייה חדשה בנושא ליווי קהילות' : 'פנייה חדשה מאתר הנדל״ן',
-      text: 'שם: ' + inquiry.name + '\nאימייל: ' + inquiry.email + '\nטלפון: ' + inquiry.phone + '\n'
-        + propertyText + '\n' + inquiry.message,
+    await submitOnce(inquiry, async () => {
+      const result = await transporter.sendMail({
+        from: EMAIL_FROM_ADDRESS,
+        to: RECIPIENT_EMAIL,
+        replyTo: { name: '', address: inquiry.email },
+        subject: property ? 'פנייה חדשה בנוגע לנכס'
+          : inquiry.topic === 'community-support' ? 'פנייה חדשה בנושא ליווי קהילות' : 'פנייה חדשה מאתר הנדל״ן',
+        text: 'שם: ' + inquiry.name + '\nאימייל: ' + inquiry.email + '\nטלפון: ' + inquiry.phone + '\n'
+          + propertyText + '\n' + inquiry.message,
+        disableFileAccess: true,
+        disableUrlAccess: true,
+      });
+      if (!result.accepted?.length) throw new Error('SMTP recipient not accepted');
     });
-    if (!result.accepted?.length) throw new Error('SMTP recipient not accepted');
     return res.json({ success: true, message: 'הפנייה התקבלה. ניצור איתך קשר בהקדם.' });
   } catch {
     console.error('Inquiry could not be accepted');

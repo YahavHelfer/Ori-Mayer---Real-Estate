@@ -48,12 +48,14 @@ test('general inquiry succeeds only after the isolated SMTP sink accepts it', as
   const http = require('node:http').createServer(app);
   const port = await listen(http);
   t.after(() => { http.closeAllConnections(); http.close(); });
-  const response = await fetch('http://127.0.0.1:' + port + '/api/send-inquiry', {
+  const submit = () => fetch('http://127.0.0.1:' + port + '/api/send-inquiry', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'Test', email: 'sender@example.test', phone: '+972501234567', message: 'Synthetic inquiry' }),
   });
+  const [response, duplicate] = await Promise.all([submit(), submit()]);
   assert.equal(response.status, 200);
+  assert.equal(duplicate.status, 200);
   assert.equal((await response.json()).success, true);
   assert.equal(delivered.length, 1);
   assert.match(delivered[0], /Content-Type: text\/plain/i);
