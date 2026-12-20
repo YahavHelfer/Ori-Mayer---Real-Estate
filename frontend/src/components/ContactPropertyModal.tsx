@@ -51,8 +51,9 @@ export default function ContactPropertyModal({ isOpen, closeModal, property, rea
 
 
     try {
-      const backendApiUrl = process.env.NEXT_PUBLIC_API_URL; // קבלת ה-URL של ה-API מה-Backend
-      if (!backendApiUrl) {
+      const previewInquiry = process.env.NEXT_PUBLIC_PREVIEW_INQUIRY === '1';
+      const backendApiUrl = previewInquiry ? '' : process.env.NEXT_PUBLIC_API_URL;
+      if (backendApiUrl === undefined || (!previewInquiry && !backendApiUrl)) {
         setStatusMessage('שגיאה: כתובת ה-API של השרת אינה מוגדרת.');
         setIsSubmitting(false);
         return;
