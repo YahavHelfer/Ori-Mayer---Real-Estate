@@ -18,7 +18,9 @@ const responses = {
   '/api/properties/sale-55': splitSale,
   '/api/properties/rent-55': splitRent,
 };
-createServer((request, response) => {
+module.exports = [sale, rental, sold, splitSale, splitRent];
+
+if (require.main === module) createServer((request, response) => {
   response.setHeader('Content-Type', 'application/json');
   const data = responses[request.url];
   response.statusCode = request.url === '/api/properties/55' ? 409 : data ? 200 : 404;
