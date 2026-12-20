@@ -34,3 +34,22 @@ jobs:
         working-directory: frontend
         env:
           CATALOG_FIXTURE: '1'
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Scan history with redacted output
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 git /repo --redact=100 --no-banner
+      - name: Audit backend production dependencies
+        if: always()
+        run: npm audit --omit=dev
+        working-directory: backend
+      - name: Audit frontend production dependencies
+        if: always()
+        run: npm audit --omit=dev
+        working-directory: frontend

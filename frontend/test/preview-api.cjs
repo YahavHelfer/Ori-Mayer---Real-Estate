@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- this fixture is executed directly as CommonJS */
 const { createServer } = require('node:http');
 
 const sale = { id: '101', transactionType: 'מכירה', propertyType: 'דירה', city: 'תל אביב', neighborhood: 'נווה אביבים', street: 'דירה לדוגמה', rooms: 4, area: 100, price: 4500000, images: ['/hero-images/hero1.jpg'] };
