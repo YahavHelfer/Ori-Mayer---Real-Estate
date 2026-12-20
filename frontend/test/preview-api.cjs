@@ -22,5 +22,13 @@ createServer((request, response) => {
   response.setHeader('Content-Type', 'application/json');
   const data = responses[request.url];
   response.statusCode = request.url === '/api/properties/55' ? 409 : data ? 200 : 404;
+  if (request.url === '/api/properties/55') {
+    return response.end(JSON.stringify({ choices: [splitSale, splitRent] }));
+  }
+  if (request.url === '/api/properties/sale-101') {
+    response.statusCode = 308;
+    response.setHeader('Location', '/api/properties/101');
+    return response.end(JSON.stringify({ canonicalId: '101' }));
+  }
   response.end(JSON.stringify(data || {}));
 }).listen(3001, '127.0.0.1');

@@ -42,16 +42,23 @@ test('general inquiry succeeds only after the isolated SMTP sink accepts it', as
     SMTP_PASS: 'test', EMAIL_FROM_ADDRESS: 'site@example.test', RECIPIENT_EMAIL: 'sink@example.test',
   });
 
+  const feed = require('node:http').createServer((req, res) => {
+    res.end('<NewDataSet><Properties><serial>55</serial><mainaction>מכירה</mainaction><street>רחוב בדיקה</street></Properties><Properties><serial>55</serial><mainaction>השכרה</mainaction><street>רחוב ניסוי</street></Properties></NewDataSet>');
+  });
+  const feedPort = await listen(feed);
+  t.after(() => { feed.closeAllConnections(); feed.close(); });
+  process.env.CRM_XML_URL = 'http://127.0.0.1:' + feedPort;
+
   const app = express();
   app.use(express.json());
   app.use('/api', require('../routes/inquiryRoutes'));
   const http = require('node:http').createServer(app);
   const port = await listen(http);
   t.after(() => { http.closeAllConnections(); http.close(); });
-  const submit = () => fetch('http://127.0.0.1:' + port + '/api/send-inquiry', {
+  const submit = (extra = {}) => fetch('http://127.0.0.1:' + port + '/api/send-inquiry', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'Test', email: 'sender@example.test', phone: '+972501234567', message: 'Synthetic inquiry' }),
+    body: JSON.stringify({ name: 'Test', email: 'sender@example.test', phone: '+972501234567', message: 'Synthetic inquiry', ...extra }),
   });
   const [response, duplicate] = await Promise.all([submit(), submit()]);
   assert.equal(response.status, 200);
@@ -59,4 +66,11 @@ test('general inquiry succeeds only after the isolated SMTP sink accepts it', as
   assert.equal((await response.json()).success, true);
   assert.equal(delivered.length, 1);
   assert.match(delivered[0], /Content-Type: text\/plain/i);
+  assert.equal((await submit({ propertyId: '55' })).status, 409);
+  assert.equal((await submit({ propertyId: 'rent-55' })).status, 200);
+  assert.equal(delivered.length, 2);
+  assert.match(delivered[1], /rent-55/);
+  assert.doesNotMatch(delivered[1], /sale-55/);
+  assert.equal((await submit({ website: 'filled' })).status, 400);
+  assert.equal((await submit({ email: 'invalid' })).status, 400);
 });

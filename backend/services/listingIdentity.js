@@ -10,6 +10,10 @@ function serialOf(value) {
   return /^\d+$/.test(serial) ? serial : null;
 }
 
+function transactionCategory(action) {
+  return categories.get(String(action ?? '').trim());
+}
+
 function photoGroup(action, serial) {
   if (!serial) return null;
   const label = String(action ?? '').trim();
@@ -24,7 +28,7 @@ function resolveListings(properties) {
   }
   return properties.map(property => {
     const serial = serialOf(property.serial);
-    const category = categories.get(String(property.mainaction ?? '').trim());
+    const category = transactionCategory(property.mainaction);
     const ambiguous = serial && (legacyConflicts.has(serial) || counts.get(serial) > 1);
     return {
       id: ambiguous ? (category ? category + '-' + serial : null) : serial,
@@ -33,4 +37,4 @@ function resolveListings(properties) {
   });
 }
 
-module.exports = { legacyConflicts, photoGroup, resolveListings, serialOf };
+module.exports = { legacyConflicts, photoGroup, resolveListings, serialOf, transactionCategory };

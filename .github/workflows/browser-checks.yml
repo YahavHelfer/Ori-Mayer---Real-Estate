@@ -1,4 +1,4 @@
-name: Browser and Lighthouse checks
+name: Browser acceptance checks
 on:
   push:
     branches: [codex/production-readiness]
@@ -14,7 +14,6 @@ jobs:
     env:
       NEXT_PUBLIC_API_URL: http://127.0.0.1:3001
       CATALOG_FIXTURE: '1'
-      CHROME_PATH: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,28 +39,12 @@ jobs:
           curl -fsS http://localhost:3000/properties/102 | grep -q 'להשכרה'
           curl -fsS http://localhost:3000/sitemap.xml | grep -q '/properties/102'
           test "$(curl -sS http://localhost:3000/properties/999 -o /dev/null -w '%{http_code}')" = 404
-      - name: Measure production baseline and candidate
-        run: |
-          mkdir -p reports
-          for configuration in 'before https://www.omrealestate.co.il/' 'after http://localhost:3000/'; do
-            read -r stage url <<< "$configuration"
-            for device in mobile desktop; do
-              args=()
-              if [[ "$device" == desktop ]]; then args+=(--preset=desktop); fi
-              npx --yes lighthouse@12 "$url" "${args[@]}" --only-categories=performance,accessibility,seo \
-                --chrome-flags='--headless --no-sandbox' --quiet --output=json --output-path="reports/$stage-$device.json"
-              node -e 'const r=require("./"+process.argv[1]);const a=r.audits;console.log("ORI_LIGHTHOUSE",process.argv[1],JSON.stringify({performance:r.categories.performance.score, accessibility:r.categories.accessibility.score, seo:r.categories.seo.score,lcp:a["largest-contentful-paint"].numericValue,cls:a["cumulative-layout-shift"].numericValue,tbt:a["total-blocking-time"].numericValue}))' "reports/$stage-$device.json"
-              if [[ "$device" == desktop ]]; then size=1440,900; else size=390,844; fi
-              "$CHROME_PATH" --headless --no-sandbox --hide-scrollbars --window-size="$size" --screenshot="$PWD/reports/$stage-$device.png" "$url"
-            done
-          done
-      - name: Exercise search and gallery in Chromium and WebKit
-        if: always()
+      - name: Exercise catalog and capture responsive screenshots
         run: |
           npm install --prefix /tmp/ori-browser --no-audit --no-save playwright
-          /tmp/ori-browser/node_modules/.bin/playwright install --with-deps chromium webkit
+          /tmp/ori-browser/node_modules/.bin/playwright install --with-deps chromium firefox webkit
           cp test/browser-smoke.mjs /tmp/ori-browser/browser-smoke.mjs
-          node /tmp/ori-browser/browser-smoke.mjs
+          ORI_EVIDENCE_DIR="$PWD/reports" node /tmp/ori-browser/browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

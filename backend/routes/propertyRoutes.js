@@ -1,5 +1,5 @@
 const express = require('express');
-const { getCatalog } = require('../services/catalog');
+const { getCatalog, lookupListing } = require('../services/catalog');
 
 const router = express.Router();
 
@@ -20,11 +20,10 @@ router.get('/sale', (req, res) => res.json(req.catalog.listings.filter(property 
   !property.isSoldOrRented && property.transactionType.includes('מכירה'))));
 router.get('/sold', (req, res) => res.json(req.catalog.listings.filter(property => property.isSoldOrRented)));
 router.get('/:id', (req, res) => {
-  const property = req.catalog.byId.get(req.params.id);
-  if (property) return res.json(property);
-  if (req.catalog.conflicts.has(req.params.id)) return res.status(409).json({ message: 'Property identifier is ambiguous' });
-  if (req.catalog.stale) return res.set('Retry-After', '60').status(503).json({ message: 'Catalog temporarily unavailable' });
-  return res.status(404).json({ message: 'Property not found' });
+  const result = lookupListing(req.catalog, req.params.id);
+  if (result.status === 503) res.set('Retry-After', '60');
+  if (result.status === 308) res.set('Location', '/api/properties/' + result.body.canonicalId);
+  return res.status(result.status).json(result.body);
 });
 
 module.exports = router;

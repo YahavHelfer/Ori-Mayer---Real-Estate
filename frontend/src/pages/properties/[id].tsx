@@ -26,7 +26,10 @@ const PropertyGallery = dynamic(() => import('../../components/PropertyGallery')
 const MapDisplay = dynamic(() => import('../../components/MapDisplay'), { ssr: false });
 const ContactPropertyModal = dynamic(() => import('../../components/ContactPropertyModal'), { ssr: false });
 
+type ListingChoice = Pick<Property, 'id' | 'fullAddress' | 'transactionType' | 'price' | 'isSoldOrRented'>;
+
 interface PropertyPageProps {
+  choices?: ListingChoice[];
   property: Property | null;
   similarProperties?: Property[];
   coordinates?: { lat: number; lon: number } | null;
@@ -72,9 +75,22 @@ export const getStaticProps: GetStaticProps<PropertyPageProps> = async (context)
   if (typeof id !== 'string') return { notFound: true };
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!apiUrl) throw new Error('Catalog API is not configured');
-  const response = await fetch(`${apiUrl}/api/properties/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(14000) });
+  const response = await fetch(`${apiUrl}/api/properties/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(14000), redirect: "manual" });
   if (response.status === 404) return { notFound: true, revalidate: 300 };
-  if (response.status === 409) return { props: { property: null, coordinates: null }, revalidate: 300 };
+  if (response.status === 308) {
+    const { canonicalId } = await response.json();
+    if (typeof canonicalId !== 'string' || !/^\d+$/.test(canonicalId) || canonicalId === id) {
+      throw new Error('Invalid canonical property ID');
+    }
+    return { redirect: { destination: '/properties/' + canonicalId, statusCode: 301 }, revalidate: 300 };
+  }
+  if (response.status === 409) {
+    const payload = await response.json();
+    const choices: ListingChoice[] = Array.isArray(payload.choices)
+      ? payload.choices.filter((choice: ListingChoice) => choice?.id && /^(sale|rent)-\d+$/.test(choice.id))
+      : [];
+    return { props: { property: null, choices }, revalidate: 300 };
+  }
   if (!response.ok) throw new Error('Catalog temporarily unavailable');
   const property: Property = await response.json();
   if (property.id !== id || property.linkUnavailable) throw new Error('Unexpected property identity');
@@ -127,7 +143,7 @@ const formatPhoneNumberForWhatsApp = (phone: string | null | undefined): string 
 };
 
 // רכיב העמוד הראשי
-export default function PropertyPage({ property, coordinates, similarProperties = [] }: PropertyPageProps) {
+export default function PropertyPage({ property, coordinates, similarProperties = [], choices = [] }: PropertyPageProps) {
   const [openLightbox, setOpenLightbox] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
@@ -138,7 +154,16 @@ export default function PropertyPage({ property, coordinates, similarProperties 
     return (
         <div className="container mx-auto p-8 text-center">
             <Head><meta name="robots" content="noindex,follow" /></Head>
-            <h1 className="text-2xl font-semibold">לא ניתן להציג את פרטי הנכס בכתובת זו</h1>
+            <h1 className="text-2xl font-semibold">{choices.length ? 'בחירת הנכס המבוקש' : 'לא ניתן להציג את פרטי הנכס בכתובת זו'}</h1>
+            {choices.length > 0 && <ul className="mx-auto mt-6 grid max-w-3xl gap-3 text-right sm:grid-cols-2">
+              {choices.map(choice => <li key={choice.id} className="rounded-xl border border-stone-200 p-5">
+                <Link className="block underline" href={'/properties/' + choice.id}>
+                  {choice.fullAddress || 'פרטי נכס'} · {choice.transactionType}
+                  {choice.isSoldOrRented ? ' · בארכיון' : ''}
+                  {choice.price != null ? ' · ₪' + choice.price.toLocaleString('he-IL') : ''}
+                </Link>
+              </li>)}
+            </ul>}
             <Link className="mt-4 inline-block underline" href="/contact">בירור פרטים מול המשרד</Link>
         </div>
     );
@@ -148,7 +173,7 @@ export default function PropertyPage({ property, coordinates, similarProperties 
   const rawPhoneForWhatsApp = property.agentPhone || property.officeDetails?.tel1 || '052-8367466';
   const realtorPhoneNumberForWhatsApp = formatPhoneNumberForWhatsApp(rawPhoneForWhatsApp);
   const propertyAddressForMessage = property.fullAddress || `${property.street || ''}, ${property.city || ''}`.replace(/^,|,$/g, '').trim() || `נכס ID: ${property.id}`;
-  const whatsappMessage = `שלום אורי, אני מתעניין/ת בנכס: ${propertyAddressForMessage}. אשמח לפרטים נוספים. https://www.omrealestate.co.il/properties/${property.id}`;
+  const whatsappMessage = `שלום אורי, אני מתעניין/ת בנכס ${property.transactionType || ""}: ${propertyAddressForMessage} (${property.id}). אשמח לפרטים נוספים. https://www.omrealestate.co.il/properties/${property.id}`;
   const realtorEmailForForm = property.officeDetails?.email || "orimayerealestate@gmail.com";
 
   // נתונים ל-SEO

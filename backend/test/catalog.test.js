@@ -56,3 +56,24 @@ test('CRM action separates duplicate serials and preserves existing unique URLs'
   assert.equal(snapshot.conflicts.has('55'), true);
   assert.equal(snapshot.byId.has('rent-55'), true);
 });
+
+test('legacy collisions offer only their own choices and aliases never cross transaction types', () => {
+  const { lookupListing } = require('../services/catalog');
+  const c = indexCatalog([
+    { id: 'sale-55', fullAddress: 'Sale', transactionType: 'מכירה' },
+    { id: 'rent-55', fullAddress: 'Rental', transactionType: 'השכרה' },
+    { id: '101', transactionType: 'מכירה' },
+  ]);
+  assert.deepEqual(lookupListing(c, '55').body.choices.map(choice => choice.id), ['sale-55', 'rent-55']);
+  assert.equal(lookupListing(c, 'sale-101').body.canonicalId, '101');
+  assert.equal(lookupListing(c, 'rent-101').status, 404);
+  assert.equal(lookupListing({ ...c, stale: true }, 'sale-101').status, 503);
+});
+
+test('closing a sale or rental keeps the corresponding composite listing ID', () => {
+  const { resolveListings } = require('../services/listingIdentity');
+  for (const [open, closed] of [['מכירה', 'נמכר'], ['השכרה', 'הושכר']]) {
+    assert.equal(resolveListings([{ serial: 55, mainaction: open }])[0].id,
+      resolveListings([{ serial: 55, mainaction: closed }])[0].id);
+  }
+});

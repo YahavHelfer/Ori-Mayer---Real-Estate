@@ -23,3 +23,49 @@ Before promotion, record both live Render deployment IDs and commits, service ro
 ## Organic landing pages
 
 Validate inventory and demand for Tel Aviv sales and rentals first. Then evaluate Neve Avivim, Kokhav HaTzafon and Ramat Aviv based on recurring stock and original local information from the office. A page should contain a useful current selection, area-specific guidance and links to relevant listings. Publish luxury pages after defining an editorial selection with the office. Keep URL-filtered variants canonicalized to the relevant catalog until a distinct landing page is justified.
+
+## Final acceptance gates
+
+The Render dashboard was checked during acceptance. The existing frontend rollback target is
+`2f1e478df90b3aa42fbd12b2c4e663e3a5cb1bb9` and the existing backend rollback target is
+`e4ed6dc37d0cf0c943528ca2142bd2e2ca3c6c1a`. Do not merge or deploy without explicit approval.
+
+The production feed probe returned HTTP 200 in 1.08 s with 84 records (32 archived), 82 numeric serials,
+84 serial/action keys and 835 image rows across 78 attached listing groups. The only colliding serials
+were 55 and 57. Six records had no image group. Seven prices, one street, two neighborhoods, two room
+counts, seven areas and ten descriptions were absent in the source. Missing values must remain absent
+until corrected in the authoritative source. The probe did not expose credentials or record content.
+
+| Old public URLs | Candidate behavior |
+| --- | --- |
+| Existing unambiguous numeric IDs | Retain the same path and canonical |
+| /properties/55 | Choice page, noindex, follow, omitted from sitemap |
+| /properties/57 | Choice page, noindex, follow, omitted from sitemap |
+| /properties/sale-55 and /properties/rent-55 | Separate canonical pages when present in CRM |
+| /properties/sale-57 and /properties/rent-57 | Separate canonical pages when present in CRM |
+| Qualified alias for an unambiguous listing, with matching action | One 301 to numeric canonical |
+| Missing or incompatible identity | 404 on a healthy feed, 503 when absence cannot be established |
+
+Availability changes within an action family keep the qualified ID. A sale-to-rental change is a change
+of listing identity for an ambiguous serial. The feed exposes no immutable cross-action key. Require a
+reviewed explicit mapping from CRM with a verified replacement before redirecting across action families.
+Only treat a listing as permanently gone after CRM confirmation. Do not infer permanence from failed
+refreshes or missing individual records. Record a 410 or a direct 301 only after that review.
+
+Production must have a separately verified persistent snapshot mount before release. The live backend
+reported that no snapshot path is configured. A local file in an ephemeral Render filesystem does not
+satisfy the gate. Verify a fresh snapshot, restart the candidate only, disconnect the fixture feed,
+confirm the snapshot serves, then restore the fixture feed and verify recovery. The public preview uses
+synthetic data and must remain noindexed and disconnected from the production CRM and lead sink.
+
+Release only after final CI and isolated production-equivalent CRM/SMTP checks are green. Record
+Render settings and deployment IDs. Verify the old frontend against the candidate backend before
+switching. Promote the backend first only if the old frontend and old bookmark routes work against it.
+Otherwise pre-stage paired services before switching, with no DNS change implied. Check catalog counts,
+a known sale and rental including 55 and 57, photos, canary inbox, sitemap, robots, canonicals and
+availability after each step. Do not send a test to the live lead inbox.
+
+Stop or roll back on an empty catalog, a listing or photo associated with the wrong record, failed
+controlled callback, sustained 5xx, a broken primary route, a blocked production index or materially
+degraded availability. If both services were promoted, restore the old frontend, then the old backend.
+If only the backend was promoted, restore it alone. Verify the restored pair and alert the owner.

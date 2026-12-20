@@ -45,7 +45,7 @@ router.post('/send-inquiry', async (req, res) => {
 
     const siteUrl = process.env.SITE_URL || 'https://www.omrealestate.co.il';
     const propertyText = property
-      ? '\nנכס: ' + (property.fullAddress || property.street) + ' (' + property.id + ')\n'
+      ? '\nנכס: ' + (property.fullAddress || property.street) + ' · ' + (property.transactionType || '') + ' (' + property.id + ')\n'
         + new URL('/properties/' + encodeURIComponent(property.id), siteUrl).href + '\n'
       : '';
     await submitOnce(inquiry, async () => {
