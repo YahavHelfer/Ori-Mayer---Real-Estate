@@ -1,0 +1,57 @@
+name: Brevo isolated SMTP smoke
+on:
+  push:
+    branches: [codex/production-readiness]
+    paths: [.github/workflows/brevo-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  smtp-smoke:
+    if: github.run_attempt == 1
+    environment: ori-brevo-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --omit=dev
+        working-directory: backend
+      - name: Send one approved SMTP test
+        working-directory: backend
+        env:
+          BREVO_SMOKE_SMTP_KEY: ${{ secrets.BREVO_SMOKE_SMTP_KEY }}
+          BREVO_SMOKE_IDENTITIES: ${{ secrets.BREVO_SMOKE_IDENTITIES }}
+        run: |
+          node <<'JS'
+          const nodemailer = require('nodemailer');
+          (async () => {
+            const { login, address } = JSON.parse(process.env.BREVO_SMOKE_IDENTITIES);
+            const key = process.env.BREVO_SMOKE_SMTP_KEY;
+            if (!key || !login || !address) throw new Error('Missing SMTP test settings');
+            const transport = nodemailer.createTransport({
+              host: 'smtp-relay.brevo.com', port: 2525, secure: false, requireTLS: true,
+              auth: { user: login, pass: key }, connectionTimeout: 10000,
+              greetingTimeout: 10000, socketTimeout: 15000,
+              disableFileAccess: true, disableUrlAccess: true
+            });
+            try {
+              await transport.verify();
+              console.log('SMTP authentication verified with STARTTLS');
+              const result = await transport.sendMail({
+                from: { name: 'Ori Mayer Preview', address }, to: address,
+                subject: 'Ori Mayer Preview SMTP smoke ' + process.env.GITHUB_RUN_ID,
+                text: 'One synthetic email from the isolated Ori Mayer Real Estate test environment.'
+              });
+              if (result.accepted.length !== 1 || result.rejected.length) throw new Error('SMTP did not accept the test recipient');
+              console.log('Brevo accepted one test message');
+            } finally {
+              transport.close();
+            }
+          })().catch(error => {
+            const code = /^[A-Z0-9_]+$/.test(error.code || '') ? error.code : 'UNKNOWN';
+            console.error('SMTP smoke failed:', code, Number.isInteger(error.responseCode) ? error.responseCode : '');
+            process.exitCode = 1;
+          });
+          JS
