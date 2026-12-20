@@ -94,7 +94,7 @@ export default function PropertyCard({ property, statusLabel }: PropertyCardProp
     </>
   );
   return (
-    <article dir="rtl" className="group ui-card w-full overflow-hidden border border-stone-200 bg-white shadow-sm sm:w-[340px]">
+    <article dir="rtl" className="group ui-card w-full min-w-0 max-w-[420px] overflow-hidden border border-stone-200 bg-white shadow-sm">
       {link ? <Link href={link} className="block h-full">{content}</Link> : content}
     </article>
   );

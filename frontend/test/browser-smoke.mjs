@@ -31,7 +31,7 @@ for (const engine of [chromium, firefox, webkit]) {
         await page.goto('http://localhost:3000' + path);
         for (const width of [360, 390, 430, 768, 1024, 1440, 1920]) {
           await page.setViewportSize({ width, height: 900 });
-          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), slug + ' overflows at ' + width);
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), slug + ' overflows at ' + width);
           if (evidence && [390, 1440].includes(width)) await page.screenshot({ path: evidence + '/' + slug + '-' + width + '.png' });
         }
       }
