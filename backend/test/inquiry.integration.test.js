@@ -9,6 +9,7 @@ function listen(server) {
 
 test('general inquiry succeeds only after the isolated SMTP sink accepts it', async t => {
   const delivered = [];
+  let rejectMessage = false;
   const smtp = net.createServer(socket => {
     socket.setEncoding('utf8');
     socket.write('220 test-sink SMTP\r\n');
@@ -21,9 +22,9 @@ test('general inquiry succeeds only after the isolated SMTP sink accepts it', as
       for (const line of lines) {
         if (body !== null) {
           if (line === '.') {
-            delivered.push(body.join('\n'));
+            if (!rejectMessage) delivered.push(body.join('\n'));
             body = null;
-            socket.write('250 queued in memory\r\n');
+            socket.write(rejectMessage ? '451 retry later\r\n' : '250 queued in memory\r\n');
           } else body.push(line);
         } else if (line.startsWith('EHLO')) socket.write('250-test-sink\r\n250 AUTH PLAIN\r\n');
         else if (line.startsWith('AUTH PLAIN')) socket.write('235 accepted\r\n');
@@ -73,4 +74,10 @@ test('general inquiry succeeds only after the isolated SMTP sink accepts it', as
   assert.doesNotMatch(delivered[1], /sale-55/);
   assert.equal((await submit({ website: 'filled' })).status, 400);
   assert.equal((await submit({ email: 'invalid' })).status, 400);
+  assert.equal((await submit({ propertyId: 'sale-55' })).status, 200);
+  assert.match(delivered[2], /sale-55/);
+  assert.doesNotMatch(delivered[2], /rent-55/);
+  rejectMessage = true;
+  assert.equal((await submit({ message: 'Temporary SMTP failure' })).status, 503);
+  assert.equal(delivered.length, 3);
 });

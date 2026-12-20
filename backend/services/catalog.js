@@ -45,28 +45,62 @@ function createCatalogLoader(load, { now = Date.now, freshnessMs = 30 * 60_000, 
   let snapshot;
   let pending;
   let refreshAt = 0;
-  let attemptedDiskRead = false;
-  return async function getCatalog() {
-    if (snapshot && now() < refreshAt) return snapshot;
+  let lastSyncedAt = null;
+  let lastRefreshFailed = false;
+  let lastSnapshotWriteFailed = false;
+  async function getCatalog() {
+    if (now() < refreshAt) {
+      if (snapshot) return snapshot;
+      throw new Error("Catalog unavailable during retry interval");
+    }
     if (!pending) {
       pending = Promise.resolve().then(load).then(async properties => {
         snapshot = indexCatalog(properties);
-        if (storage) await storage.write(properties).catch(() => console.warn("Catalog snapshot could not be saved"));
+        lastSyncedAt = now();
+        if (storage) {
+          try {
+            await storage.write(properties, lastSyncedAt);
+            lastSnapshotWriteFailed = false;
+          } catch {
+            lastSnapshotWriteFailed = true;
+            console.warn('Catalog snapshot write failed');
+          }
+        }
+        if (lastRefreshFailed) console.info('Catalog feed recovered');
+        lastRefreshFailed = false;
         refreshAt = now() + freshnessMs;
         return snapshot;
       }).catch(async error => {
-        if (!snapshot && storage && !attemptedDiskRead) {
-          attemptedDiskRead = true;
-          try { snapshot = indexCatalog(await storage.read()); } catch {}
+        if (!lastRefreshFailed) console.warn('Catalog refresh failed');
+        lastRefreshFailed = true;
+        if (!snapshot && storage) {
+          try {
+            if (storage.readRecord) {
+              const record = await storage.readRecord();
+              snapshot = indexCatalog(record.properties);
+              lastSyncedAt = record.savedAt;
+            } else {
+              snapshot = indexCatalog(await storage.read());
+            }
+          } catch {}
         }
+        refreshAt = now() + retryMs;
         if (!snapshot) throw error;
         snapshot = { ...snapshot, stale: true };
-        refreshAt = now() + retryMs;
         return snapshot;
       }).finally(() => { pending = undefined; });
     }
     return pending;
-  };
+  }
+  getCatalog.status = () => ({
+    available: Boolean(snapshot),
+    source: snapshot ? (snapshot.stale ? 'snapshot' : 'crm') : null,
+    lastSyncedAt: lastSyncedAt === null ? null : new Date(lastSyncedAt).toISOString(),
+    snapshotConfigured: Boolean(storage),
+    snapshotWriteFailed: lastSnapshotWriteFailed,
+    refreshFailed: lastRefreshFailed,
+  });
+  return getCatalog;
 }
 
 const snapshotPath = process.env.CATALOG_SNAPSHOT_PATH;

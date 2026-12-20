@@ -37,6 +37,7 @@ router.post('/send-inquiry', async (req, res) => {
       host: SMTP_HOST,
       port: Number(SMTP_PORT || 587),
       secure: SMTP_SECURE === 'true',
+      requireTLS: SMTP_SECURE !== 'true' && !['127.0.0.1', '::1', 'localhost'].includes(SMTP_HOST),
       auth: { user: SMTP_USER, pass: SMTP_PASS },
       connectionTimeout: 7000,
       greetingTimeout: 7000,
@@ -63,8 +64,10 @@ router.post('/send-inquiry', async (req, res) => {
       if (!result.accepted?.length) throw new Error('SMTP recipient not accepted');
     });
     return res.json({ success: true, message: 'הפנייה התקבלה. ניצור איתך קשר בהקדם.' });
-  } catch {
-    console.error('Inquiry could not be accepted');
+  } catch (error) {
+    const code = ['EAUTH', 'ETLS', 'ETIMEDOUT', 'ECONNECTION', 'EENVELOPE', 'EMESSAGE'].includes(error?.code)
+      ? error.code : 'UNKNOWN';
+    console.error('Inquiry could not be accepted', { code });
     return res.status(503).json({ success: false, message: 'לא ניתן לשלוח כרגע. אפשר לנסות שוב או לפנות אלינו ישירות.' });
   }
 });

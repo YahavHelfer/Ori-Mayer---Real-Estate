@@ -3,6 +3,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const { getCatalog } = require('./services/catalog');
 
 const app = express();
 const PORT = process.env.PORT || process.env.BACKEND_PORT || 3001;
@@ -22,6 +23,16 @@ app.use((req, res, next) => {
 });
 app.use(cors({ origin: [...origins] }));
 app.use(express.json({ limit: '16kb' }));
+
+app.get('/api/health', async (req, res) => {
+  try {
+    await getCatalog();
+  } catch {
+    // Readiness is based on the last verified catalog state.
+  }
+  const status = getCatalog.status();
+  res.set('Cache-Control', 'no-store').status(status.available ? 200 : 503).json(status);
+});
 
 app.get('/api', (req, res) => {
     res.json({ message: "Welcome to the Real Estate API!" });

@@ -69,3 +69,26 @@ Stop or roll back on an empty catalog, a listing or photo associated with the wr
 controlled callback, sustained 5xx, a broken primary route, a blocked production index or materially
 degraded availability. If both services were promoted, restore the old frontend, then the old backend.
 If only the backend was promoted, restore it alone. Verify the restored pair and alert the owner.
+
+## SMTP and durable snapshot release gates
+
+The production SMTP relay is SendGrid on port 587 with the literal username `apikey`.
+The connection reached the authentication stage and returned 535. Confirm the account and sender
+status, then create a restricted Mail Send API key in SendGrid. Enter the key directly as the SMTP
+secret in an isolated service with an approved test recipient. Never paste it into logs, GitHub,
+or chat. Verify SMTP authentication and inbox receipt for one sale and one rental before obtaining
+separate approval to update production configuration. External SMTP destinations require TLS.
+
+The backend accepts an optional file path on a verified persistent mount. A successful response from
+`/api/health` means some catalog is available. The health response distinguishes CRM vs snapshot,
+records the time of the last successful feed, and flags snapshot write and refresh failures. Treat
+a stale snapshot or a failed write as degraded. The local acceptance test uses fresh Node processes
+and replaces the executable directory while retaining the snapshot volume. This is a redeploy
+simulation and must be repeated on the chosen Render storage before GO. An ephemeral service
+filesystem is insufficient.
+
+Render Disk is compatible with the file adapter, but attaching a disk can add cost and replaces
+zero-downtime deploys with a stop/start transition. A private managed object store keeps compute
+stateless, but needs separately authorized provisioning, quota confirmation, access controls and
+an adapter. Use the file adapter on a pre-existing durable mount if one is available. Do not
+provision a paid volume or store production data in public CI or the synthetic Preview.
