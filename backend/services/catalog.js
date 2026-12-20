@@ -104,7 +104,13 @@ function createCatalogLoader(load, { now = Date.now, freshnessMs = 30 * 60_000, 
 }
 
 const snapshotPath = process.env.CATALOG_SNAPSHOT_PATH;
-const getCatalog = createCatalogLoader(() => require('./crmService').fetchAndProcessProperties(), {
+function loadCatalog() {
+  if (process.env.PREVIEW_USE_SYNTHETIC_CATALOG === '1') {
+    return require('../../frontend/test/preview-api.cjs');
+  }
+  return require('./crmService').fetchAndProcessProperties();
+}
+const getCatalog = createCatalogLoader(loadCatalog, {
   storage: snapshotPath ? fileSnapshot(snapshotPath) : undefined,
 });
 
