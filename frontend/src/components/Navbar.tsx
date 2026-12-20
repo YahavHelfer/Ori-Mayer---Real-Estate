@@ -29,7 +29,7 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="bg-custom-black text-gold-text px-4 py-1 shadow-lg sticky top-0 z-40">
+    <nav aria-label="ניווט ראשי" className="bg-custom-black text-gold-text px-4 py-2 shadow-lg sticky top-0 z-40">
       <div dir="ltr" className="container mx-auto flex flex-row items-center gap-4">
         <div className="flex-shrink-0">
           <Link href="/" className="block">
@@ -45,11 +45,12 @@ export default function Navbar() {
         </div>
 
         <div className="ml-auto flex items-center justify-end">
-          <ul dir="rtl" className="hidden md:flex items-center gap-2 md:gap-3 lg:gap-4">
+          <ul dir="rtl" className="hidden lg:flex items-center gap-2 md:gap-3 lg:gap-4">
             {navLinksInOrder.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
+                  aria-current={isActive(link.href) ? "page" : undefined}
                   className={`hover:text-custom-gold transition-colors px-1 sm:px-2 py-1 rounded-md text-xs sm:text-sm md:text-sm lg:text-base
                               ${
                                 isActive(link.href)
@@ -63,11 +64,14 @@ export default function Navbar() {
             ))}
           </ul>
 
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <button
               onClick={toggleMobileMenu}
-              aria-label="פתח תפריט"
-              className="text-gold-text hover:text-custom-gold focus:outline-none"
+              type="button"
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-navigation"
+              aria-label={isMobileMenuOpen ? "סגור תפריט" : "פתח תפריט"}
+              className="min-h-11 min-w-11 text-gold-text hover:text-custom-gold focus-visible:ring-2 focus-visible:ring-white"
             >
               {isMobileMenuOpen ? <FaTimes size={22} /> : <FaBars size={22} />}
             </button>
@@ -75,13 +79,13 @@ export default function Navbar() {
         </div>
       </div>
 
-      {isMobileMenuOpen && (
-        <div className="md:hidden mt-2 bg-custom-black absolute left-0 right-0 shadow-lg z-40 py-2" dir="rtl">
+      <div id="mobile-navigation" hidden={!isMobileMenuOpen} className="lg:hidden mt-2 bg-custom-black absolute left-0 right-0 shadow-lg z-40 py-2" dir="rtl">
           <ul className="flex flex-col items-stretch">
             {navLinksInOrder.map((link) => (
               <li key={link.href} className="w-full">
                 <Link
                   href={link.href}
+                  aria-current={isActive(link.href) ? "page" : undefined}
                   className={`block w-full py-3 px-4 text-right hover:bg-gray-700 hover:text-custom-gold transition-colors
                               ${isActive(link.href) ? 'text-custom-gold font-semibold' : 'text-gold-text'}`}
                   onClick={() => setIsMobileMenuOpen(false)}
@@ -92,7 +96,6 @@ export default function Navbar() {
             ))}
           </ul>
         </div>
-      )}
     </nav>
   );
 }

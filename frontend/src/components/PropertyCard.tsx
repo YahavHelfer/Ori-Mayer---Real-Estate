@@ -28,10 +28,10 @@ export default function PropertyCard({ property, statusLabel }: PropertyCardProp
   return (
     <div 
       dir="rtl"
-      className="group ui-card bg-white border border-black/10 overflow-hidden w-full sm:w-[340px] flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-custom-gold/50"
+      className="group ui-card w-full min-w-0 sm:w-[340px] overflow-hidden border border-stone-200 bg-white shadow-sm flex flex-col transition-shadow duration-300 hover:shadow-xl"
     >
       <Link href={`/properties/${property.id}`} className="block flex flex-col flex-grow">
-        <div className="relative w-full h-56">
+        <div className="relative w-full aspect-[3/2] bg-stone-100">
           <Image
             src={mainImage}
             alt={property.fullAddress || 'תמונת הנכס'}
@@ -65,7 +65,7 @@ export default function PropertyCard({ property, statusLabel }: PropertyCardProp
         <div className="p-5 flex flex-col flex-grow justify-between">
           {/* ... (שאר קוד הכרטיס נשאר אותו דבר) ... */}
           <div>
-            <h3 className="text-xl font-semibold text-gray-800 mb-2 truncate group-hover:text-custom-gold transition-colors min-h-[2.5em] leading-tight">
+            <h3 className="text-xl font-semibold text-stone-950 mb-2 truncate min-h-[2.5em] leading-tight">
               {property.fullAddress || property.street || 'כתובת לא זמינה'}
             </h3>
             {property.neighborhood && (

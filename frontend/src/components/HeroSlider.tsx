@@ -73,7 +73,7 @@ export default function HeroSlider({
           </div>
         ))}
       </div>
-      <div className="absolute inset-0 bg-black opacity-40"></div>
+      <div className="absolute inset-0 bg-gradient-to-l from-black/90 via-black/65 to-black/30"></div>
 
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-20">
         {images.map((_, index) => (
@@ -94,8 +94,9 @@ export default function HeroSlider({
 
       <div className="hero-entrance absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-4 py-6 sm:px-6">
         
+        {!isCompact && <p className="mb-3 text-sm font-semibold tracking-wide text-[#f6dfaa]">מכירה והשכרה בתל אביב והסביבה</p>}
         {!isCompact && (
-          <h1 className="text-2xl sm:text-4xl md:text-6xl lg:text-7xl font-bold mb-3 sm:mb-6 md:mb-8 text-white shadow-lg">
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-3 sm:mb-5 text-white leading-tight">
             אורי מאיר נדל"ן
           </h1>
         )}
@@ -104,11 +105,11 @@ export default function HeroSlider({
           מצאו את הנכס הבא שלכם
         </p>
         
-        <div className="bg-white/25 backdrop-blur-md rounded-xl shadow-2xl w-full max-w-4xl px-4 py-3 sm:px-6 sm:py-4 md:p-6">
+        <div className="bg-stone-950/75 backdrop-blur-md rounded-2xl border border-white/20 shadow-2xl w-full max-w-4xl px-4 py-3 sm:px-6 sm:py-4 md:p-6">
           {/* ↓↓↓ שינוי הגריד: המרווחים האנכיים קטנים יותר במצב קומפקטי ↓↓↓ */}
-          <form onSubmit={handleSearch} className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-2 sm:gap-x-3 ${isCompact ? 'gap-y-3' : 'gap-y-4 sm:gap-y-4'} lg:gap-4 items-end`} dir="rtl">
+          <form onSubmit={handleSearch} className={`grid grid-cols-2 lg:grid-cols-5 gap-x-2 sm:gap-x-3 ${isCompact ? 'gap-y-3' : 'gap-y-4 sm:gap-y-4'} lg:gap-4 items-end`} dir="rtl">
             
-            <div className="col-span-1 sm:col-span-2 lg:col-span-1">
+            <div className="col-span-2 lg:col-span-1">
               {/* ↓↓↓ תווית מוסתרת במצב קומפקטי ↓↓↓ */}
               <label htmlFor="search-location" className={`block text-sm font-medium mb-1 text-white text-right ${isCompact ? 'hidden' : ''}`}>חיפוש (עיר, רחוב, שכונה)</label>
               <input

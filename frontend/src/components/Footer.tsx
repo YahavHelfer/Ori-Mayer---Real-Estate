@@ -78,22 +78,22 @@ export default function Footer() {
             <p className="text-sm text-gray-400 mb-4">זמינים עבורכם גם ברשתות החברתיות.</p>
             <div className="flex items-center gap-3">
               {contactInfo.facebookUrl && (
-                <a href={contactInfo.facebookUrl} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-custom-gold transition-colors">
+                <a href={contactInfo.facebookUrl} aria-label="פייסבוק" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-custom-gold transition-colors">
                   <FaFacebook size={20} />
                 </a>
               )}
               {contactInfo.instagramUrl && (
-                <a href={contactInfo.instagramUrl} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-custom-gold transition-colors">
+                <a href={contactInfo.instagramUrl} aria-label="אינסטגרם" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-custom-gold transition-colors">
                   <FaInstagram size={20} />
                 </a>
               )}
               {contactInfo.linkedinUrl && (
-                <a href={contactInfo.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-custom-gold transition-colors">
+                <a href={contactInfo.linkedinUrl} aria-label="לינקדאין" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-custom-gold transition-colors">
                   <FaLinkedinIn size={20} />
                 </a>
               )}
               {contactInfo.tiktokUrl && (
-                <a href={contactInfo.tiktokUrl} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-custom-gold transition-colors">
+                <a href={contactInfo.tiktokUrl} aria-label="טיקטוק" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-custom-gold transition-colors">
                   <FaTiktok size={20} />
                 </a>
               )}
@@ -103,7 +103,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="container mx-auto px-4 py-4 text-center text-xs text-gray-500">
+        <div className="container mx-auto px-4 py-4 text-center text-xs text-gray-300">
           <p>© {currentYear} אורי מאיר נדל״ן. כל הזכויות שמורות.</p>
           <div className="mt-2">
             <Link href="/privacy-policy" className="text-gray-300 hover:text-custom-gold transition-colors">

@@ -206,12 +206,12 @@ export default function PropertyPage({ property, coordinates }: PropertyPageProp
             />
         </Head>
 
-        <article className="bg-white shadow-2xl rounded-xl overflow-hidden">
+        <article className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
             <div className="lg:flex">
                 <div className="lg:w-3/5 xl:w-2/3">
                     {/* ... גלריית תמונות ... */}
                     {lightboxSlides.length > 0 ? (
-                      <div className="relative w-full h-[350px] sm:h-[450px] md:h-[550px] cursor-pointer group bg-gray-100" onClick={() => { setLightboxIndex(0); setOpenLightbox(true); }}>
+                      <div className="relative aspect-[4/3] w-full cursor-pointer bg-stone-100 group sm:aspect-[16/10]" onClick={() => { setLightboxIndex(0); setOpenLightbox(true); }}>
                         <Image src={lightboxSlides[0].src} alt={`תמונה ראשית של ${property.street || 'הנכס'}`} fill style={{ objectFit: 'cover' }} className="group-hover:opacity-90 transition-opacity" priority sizes="(max-width: 768px) 100vw, 800px" />
                         {lightboxSlides.length > 1 && (<div className="absolute bottom-4 right-4 bg-black/60 text-white px-3 py-1.5 rounded-lg text-sm shadow-md">לחץ להצגת כל {lightboxSlides.length} התמונות</div>)}
                       </div>

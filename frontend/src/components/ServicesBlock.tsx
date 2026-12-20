@@ -41,7 +41,7 @@ export default function ServicesBlock() {
       <div className="container mx-auto px-4">
         <header className="text-center mb-12">
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-800">השירותים שלנו</h2>
-          <p className="mt-4 text-lg text-gray-600">ליווי מלא מ-א' ועד ת' להצלחה שלך</p>
+          <p className="mt-4 text-lg text-gray-600">ליווי מלא מ-א&apos; ועד ת&apos; להצלחה שלך</p>
         </header>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
           {services.map((service, index) => (

@@ -1,6 +1,6 @@
 // frontend/src/components/FeaturedTestimonials.tsx
 import Link from 'next/link';
-import { FaQuoteLeft, FaStar } from 'react-icons/fa';
+import { FaStar } from 'react-icons/fa';
 import type { Testimonial } from '@/types'; // <--- הוספתי ייבוא מהקובץ המרכזי
 
 // העתק את הנתונים מעמוד ההמלצות או ייבא אותם
@@ -44,7 +44,7 @@ export default function FeaturedTestimonials() {
   const featured = testimonialsData.slice(0, 3);
 
   return (
-    <section className="bg-white py-16 md:py-20" dir="rtl">
+    <section className="bg-white py-16 text-stone-900 md:py-20" dir="rtl">
       <div className="container mx-auto px-4">
         <header className="text-center mb-12">
           <h2 className="ui-h2 text-gray-800">לקוחות ממליצים</h2>
@@ -53,14 +53,14 @@ export default function FeaturedTestimonials() {
           {featured.map((testimonial) => (
             <div key={testimonial.id} className="ui-card bg-gray-50 p-6 text-center">
               {testimonial.rating && <StarRating rating={testimonial.rating} />}
-              <p className="ui-copy-gap text-gray-700 my-4 italic">"{testimonial.text}"</p>
+              <p className="ui-copy-gap text-gray-700 my-4 italic">&quot;{testimonial.text}&quot;</p>
               <p className="font-semibold text-custom-black">{testimonial.name}</p>
               <p className="text-sm text-gray-500">{testimonial.role}</p>
             </div>
           ))}
         </div>
         <div className="text-center mt-12">
-  <Link href="/testimonials" className="text-lg text-custom-gold font-semibold hover:underline">
+  <Link href="/testimonials" className="text-lg text-amber-900 font-semibold hover:underline">
     קרא את כל ההמלצות &rarr;
   </Link>
 </div>
